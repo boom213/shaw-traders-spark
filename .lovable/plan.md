@@ -34,7 +34,7 @@ Goal: make each staff role only able to do what its pages promise, on the server
 - Owner trade controls: Owner can save credit terms, apply category discounts and change a customer's tier later (server raised from Super admin to Owner; buttons stay visible).
 - Revenue tiles on Overview: money figures (week, 30 days, best-seller revenue) shown to Manager and above, hidden from the server response for Staff; Staff keep counts.
 - Home banner / About gallery: stay in Site Settings; their server functions raised from Manager to Owner and above.
-- Who can invite/remove staff.
+- Staff accounts: Owner can invite, remove and change Sales Manager, Staff and Manager accounts (server-checked, audited); only Super admin can grant, change or remove Owner or Super admin. Staff Access page opens for Owner showing only what they may change; audit log stays Super admin.
 
 ### 6. Small mismatches (gap 9)
 - Supplier PDF and CSV export use the same permission.
