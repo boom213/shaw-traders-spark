@@ -10,6 +10,7 @@ import { SectionHeading } from "@/components/site/Empty";
 import { SparkRing } from "@/components/site/SparkLoaders";
 import { BUSINESS, breadcrumbLd, canonical, whatsappLink } from "@/lib/catalog";
 import { useQuery } from "@tanstack/react-query";
+import { getGoogleMapsBrowserConfig } from "@/lib/google-maps.functions";
 import { shopSettingsQuery } from "@/lib/shop-settings";
 import { createGeneralEnquiry } from "@/lib/enquiries.functions";
 import { errorCount, focusFirstInvalid, validateNameAndPhones, validationSummary, type FieldErrors } from "@/lib/form-validation";
@@ -137,13 +138,7 @@ function ContactPage() {
           </div>
 
           <div className="mt-4 overflow-hidden rounded-2xl border border-border shadow-[var(--shadow-card)]">
-            <iframe
-              title="Shaw Traders EV location map"
-              src={`https://www.google.com/maps?q=${MAPS_COORDINATES}&z=17&output=embed`}
-              className="h-72 w-full border-0"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
+            <StaticShopMap />
           </div>
         </div>
 
@@ -179,5 +174,49 @@ function Row({ label, v, on, numeric = false, error }: { label: string; v: strin
       <Input id={id} inputMode={numeric ? "numeric" : undefined} maxLength={numeric ? 10 : undefined} value={v} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} onChange={(e) => on(numeric ? e.target.value.replace(/\D/g, "").slice(0, 10) : e.target.value)} />
       {error && <p id={errorId} role="alert" className="text-xs text-destructive">{error}</p>}
     </div>
+  );
+}
+
+function StaticShopMap() {
+  const { data } = useQuery({
+    queryKey: ["google-maps-browser-config"],
+    queryFn: () => getGoogleMapsBrowserConfig(),
+    staleTime: Infinity,
+  });
+  const [failed, setFailed] = useState(false);
+  const host = typeof window === "undefined" ? "" : window.location.hostname;
+  const previewHost = /-devserver-/.test(host);
+  const key = data?.key ?? "";
+  const show = !!key && !previewHost && !failed && !!host;
+  const src = show
+    ? `https://maps.googleapis.com/maps/api/staticmap?center=${MAPS_COORDINATES}&zoom=17&size=640x288&scale=2&markers=color:red%7C${MAPS_COORDINATES}&key=${encodeURIComponent(key)}`
+    : "";
+  return (
+    <a
+      href={MAPS_PLACE_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Open Shaw Traders EV in Google Maps"
+      className="block h-72 w-full bg-muted"
+    >
+      {show ? (
+        <img
+          crossOrigin="anonymous"
+          referrerPolicy="strict-origin-when-cross-origin"
+          src={src}
+          alt="Map showing Shaw Traders EV, Bud Bud"
+          loading="lazy"
+          width={640}
+          height={288}
+          onError={() => setFailed(true)}
+          className="h-72 w-full object-cover"
+        />
+      ) : (
+        <span className="flex h-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+          <MapPin className="h-6 w-6 text-primary" />
+          <span className="font-medium text-foreground">Open in Google Maps</span>
+        </span>
+      )}
+    </a>
   );
 }
