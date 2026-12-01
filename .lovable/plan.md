@@ -32,8 +32,8 @@ Goal: make each staff role only able to do what its pages promise, on the server
 
 ### 5. Business-decision items (gaps 4, 6, 7, 8) — follow the answers to the questions
 - Owner trade controls: Owner can save credit terms, apply category discounts and change a customer's tier later (server raised from Super admin to Owner; buttons stay visible).
-- Revenue tiles on Overview: hidden below the role you choose.
-- Home banner / About gallery tabs: reachable by whoever is allowed to edit them.
+- Revenue tiles on Overview: money figures (week, 30 days, best-seller revenue) shown to Manager and above, hidden from the server response for Staff; Staff keep counts.
+- Home banner / About gallery: stay in Site Settings; their server functions raised from Manager to Owner and above.
 - Who can invite/remove staff.
 
 ### 6. Small mismatches (gap 9)
