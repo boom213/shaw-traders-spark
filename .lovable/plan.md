@@ -31,7 +31,7 @@ Goal: make each staff role only able to do what its pages promise, on the server
 - Raise enquiries, reviews, bookings/leads/service records and the Overview dashboard functions from "online-orders" to "operations" (Staff).
 
 ### 5. Business-decision items (gaps 4, 6, 7, 8) — follow the answers to the questions
-- Owner trade controls: show only what the server allows.
+- Owner trade controls: Owner can save credit terms, apply category discounts and change a customer's tier later (server raised from Super admin to Owner; buttons stay visible).
 - Revenue tiles on Overview: hidden below the role you choose.
 - Home banner / About gallery tabs: reachable by whoever is allowed to edit them.
 - Who can invite/remove staff.
