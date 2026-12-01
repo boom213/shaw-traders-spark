@@ -91,6 +91,7 @@ export function verifyWebhookSignature(rawBody: string, signature: string): bool
 export async function refundRazorpayPayment(
   paymentId: string,
   amountRupees: number,
+  opts?: { idempotencyKey?: string; refundRowId?: string },
 ): Promise<{ refund: { id: string; status: string } } | { error: string }> {
   const keys = razorpayKeys();
   if (!keys.configured) return { error: "Online payments are not connected, so this refund must be recorded manually." };
@@ -100,8 +101,13 @@ export async function refundRazorpayPayment(
       headers: {
         Authorization: `Basic ${btoa(`${keys.keyId}:${keys.keySecret}`)}`,
         "Content-Type": "application/json",
+        ...(opts?.idempotencyKey ? { "X-Refund-Idempotency": opts.idempotencyKey } : {}),
       },
-      body: JSON.stringify({ amount: Math.round(amountRupees * 100), speed: "normal" }),
+      body: JSON.stringify({
+        amount: Math.round(amountRupees * 100),
+        speed: "normal",
+        ...(opts?.refundRowId ? { notes: { refund_row_id: opts.refundRowId } } : {}),
+      }),
     });
     const body = await res.text();
     if (!res.ok) return { error: `Refund failed [${res.status}]: ${body.slice(0, 300)}` };

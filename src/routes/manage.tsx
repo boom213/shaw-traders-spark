@@ -70,7 +70,7 @@ const NAV: { to: keyof typeof import("@/lib/staff-permissions").MANAGE_ROUTE_CAP
   { to: "/manage/razorpay-review", label: "Razorpay Review", icon: FileCheck2, exact: false, capability: "reports", group: "Analytics" },
   { to: "/manage/domain", label: "Domain Health", icon: Globe, exact: false, capability: "settings", group: "Settings" },
   { to: "/manage/settings", label: "Site Settings", icon: Settings, exact: false, capability: "settings", group: "Settings" },
-  { to: "/manage/staff", label: "Staff Access", icon: ShieldCheck, exact: false, capability: "staff.manage", group: "Settings" },
+  { to: "/manage/staff", label: "Staff Access", icon: ShieldCheck, exact: false, capability: "staff.team", group: "Settings" },
 ] as const;
 
 const MANAGER_SIDEBAR_COLLAPSED_KEY = "shaw-ev-manager-sidebar-collapsed";

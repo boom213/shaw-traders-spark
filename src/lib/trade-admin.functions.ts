@@ -287,7 +287,7 @@ export const setTradeTerms = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     const { requireStaff, logAudit } = await import("@/lib/staff.server");
-    const actor = await requireStaff({ superAdmin: true });
+    const actor = await requireStaff({ capability: "trade" });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: latestApplication, error: applicationError } = await supabaseAdmin
       .from("trade_applications")
@@ -397,7 +397,7 @@ export const applyCategoryDiscount = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     const { requireStaff, logAudit } = await import("@/lib/staff.server");
-    const actor = await requireStaff({ superAdmin: true });
+    const actor = await requireStaff({ capability: "trade" });
     if (data.percent <= 0) return { ok: false as const, error: "Enter a discount percentage." };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 

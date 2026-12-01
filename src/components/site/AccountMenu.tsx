@@ -23,6 +23,13 @@ import {
   User,
   Users,
   Wrench,
+  ChartNoAxesCombined,
+  FileCheck2,
+  FileSpreadsheet,
+  Globe,
+  QrCode,
+  Star,
+  Truck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n";
@@ -49,13 +56,20 @@ const STAFF_LINKS = [
   { to: "/manage/customers", label: "Customers", icon: Users, capability: "operations" },
   { to: "/manage/outreach", label: "Outreach", icon: Send, capability: "operations" },
   { to: "/manage/all-products", label: "All products", icon: ShoppingBag, capability: "operations" },
+  { to: "/manage/reviews", label: "Reviews", icon: Star, capability: "operations" },
   { to: "/manage/counter-sales", label: "Counter sales", icon: Banknote, capability: "counter-sales" },
+  { to: "/manage/vendors", label: "Vendor payments", icon: QrCode, capability: "vendor-finance" },
+  { to: "/manage/suppliers", label: "Suppliers & purchases", icon: Truck, capability: "vendor-finance" },
   { to: "/manage/catalogue", label: "Products & stock", icon: Boxes, capability: "catalogue" },
+  { to: "/manage/import", label: "CSV price list", icon: FileSpreadsheet, capability: "catalogue" },
   { to: "/manage/scooters", label: "Vehicle catalogue", icon: Bike, capability: "catalogue" },
   { to: "/manage/trade", label: "Trade & credit", icon: BriefcaseBusiness, capability: "trade" },
   { to: "/manage/summary", label: "Reports", icon: Gauge, capability: "reports" },
+  { to: "/manage/payment-reports", label: "Payment reports", icon: ChartNoAxesCombined, capability: "reports" },
+  { to: "/manage/razorpay-review", label: "Razorpay review", icon: FileCheck2, capability: "reports" },
+  { to: "/manage/domain", label: "Domain health", icon: Globe, capability: "settings" },
   { to: "/manage/settings", label: "Site Settings", icon: Settings, capability: "settings" },
-  { to: "/manage/staff", label: "Staff access", icon: ShieldCheck, capability: "staff.manage" },
+  { to: "/manage/staff", label: "Staff access", icon: ShieldCheck, capability: "staff.team" },
 ] as const satisfies ReadonlyArray<{ to: string; label: string; icon: typeof User; capability: StaffCapability }>;
 
 export function AccountMenu({ variant = "header" }: { variant?: "header" | "tab" }) {

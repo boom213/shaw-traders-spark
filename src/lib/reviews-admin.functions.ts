@@ -20,7 +20,7 @@ export type ManageReview = {
 
 async function adminAs() {
   const { requireStaff, logAudit } = await import("@/lib/staff.server");
-  const actor = await requireStaff();
+  const actor = await requireStaff({ capability: "operations" });
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   return { sb: supabaseAdmin, actor, logAudit };
 }

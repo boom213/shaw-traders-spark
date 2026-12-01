@@ -60,7 +60,7 @@ export function OrderDetailActions({ order }: { order: ManageOrder }) {
     <div className="flex flex-wrap gap-2 border-t border-border pt-4">
       {ALL_STATUSES.map((status) => <Button key={status.value} size="sm" variant={order.status === status.value ? "default" : "outline"} disabled={mutation.isPending} onClick={() => mutation.mutate({ id: order.id, status: status.value })}>{status.label}</Button>)}
     </div>
-    <div className="grid gap-4 border-t border-border pt-4 md:grid-cols-2"><TrackingForm order={order} onDone={refresh} /><RefundForm order={order} onDone={refresh} /></div>
+    <div className="grid gap-4 border-t border-border pt-4 md:grid-cols-2"><TrackingForm order={order} onDone={refresh} />{order.canRefund && <RefundForm order={order} onDone={refresh} />}</div>
   </div>;
 }
 
@@ -122,5 +122,6 @@ function RefundForm({ order, onDone }: { order: ManageOrder; onDone: () => void 
   const [amount, setAmount] = useState(String(left));
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  return <section className="grid gap-2 rounded-lg border border-border bg-surface p-4"><p className="font-semibold">Refund</p><p className="text-xs text-muted-foreground">{order.paymentStatus === "paid" ? "Paid online — the refund goes back to the customer's card or UPI automatically." : "Not paid online — this records the refund you handed back yourself."} Left to refund: {formatINR(left)}</p><Input type="number" value={amount} onChange={(event) => setAmount(event.target.value)} /><Input placeholder="Reason / note (optional)" value={note} onChange={(event) => setNote(event.target.value)} /><Button size="sm" variant="outline" className="w-fit" disabled={busy || left <= 0} onClick={async () => { setBusy(true); const result = await refund({ data: { orderId: order.id, amount: Number(amount), note } }); setBusy(false); if (!result.ok) return toast.error(result.error ?? "Could not record the refund"); toast.success("Refund recorded and the customer told"); onDone(); }}>{busy && <SparkRing />}{busy ? "Working…" : "Record refund"}</Button></section>;
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  return <section className="grid gap-2 rounded-lg border border-border bg-surface p-4"><p className="font-semibold">Refund</p><p className="text-xs text-muted-foreground">{order.paymentStatus === "paid" ? "Paid online — the refund goes back to the customer's card or UPI automatically." : "Not paid online — this records the refund you handed back yourself."} Left to refund: {formatINR(left)}</p><Input type="number" value={amount} onChange={(event) => setAmount(event.target.value)} /><Input placeholder="Reason / note (optional)" value={note} onChange={(event) => setNote(event.target.value)} /><Button size="sm" variant="outline" className="w-fit" disabled={busy || left <= 0} onClick={async () => { setBusy(true); const result = await refund({ data: { orderId: order.id, amount: Number(amount), note, requestId } }); setBusy(false); if (!result.ok) return toast.error(result.error ?? "Could not record the refund"); setRequestId(crypto.randomUUID()); toast.success("Refund recorded and the customer told"); onDone(); }}>{busy && <SparkRing />}{busy ? "Working…" : "Record refund"}</Button></section>;
 }

@@ -4,7 +4,7 @@ type RazorpayPayload = {
   event?: string;
   payload?: {
     payment?: { entity?: { id?: string; order_id?: string; status?: string; error_description?: string; error_reason?: string } };
-    refund?: { entity?: { id?: string; payment_id?: string; amount?: number; status?: string } };
+    refund?: { entity?: { id?: string; payment_id?: string; amount?: number; status?: string; notes?: { refund_row_id?: string } } };
   };
 };
 
@@ -118,7 +118,12 @@ export const Route = createFileRoute("/api/public/razorpay-webhook")({
 
         if ((body.event === "refund.created" || body.event === "refund.processed") && refund?.id && orderId) {
           const amount = Math.max(0, Number(refund.amount ?? 0) / 100);
-          const { error: refundError } = await supabaseAdmin.from("refunds").upsert({
+          const rowId = String(refund.notes?.refund_row_id ?? "");
+          // A refund staff started here already has a row: update it instead of adding a second one.
+          const { data: ownRow } = /^[0-9a-f-]{36}$/i.test(rowId)
+            ? await supabaseAdmin.from("refunds").update({ provider_refund_id: refund.id, status: "recorded" } as never).eq("id", rowId).eq("order_id", orderId).select("id").maybeSingle()
+            : { data: null };
+          const { error: refundError } = ownRow ? { error: null } : await supabaseAdmin.from("refunds").upsert({
             order_id: orderId,
             amount,
             method: "razorpay",

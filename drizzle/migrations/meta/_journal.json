@@ -547,6 +547,27 @@
       "when": 1795802399975,
       "tag": "0077_tighten_finance_settings_and_helpers",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1796152650515,
+      "tag": "0078_lock_staff_tables_by_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1796152707459,
+      "tag": "0079_locked_refund_reservation",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1796152773418,
+      "tag": "0080_trusted_server_trade_field_edits",
+      "breakpoints": true
     }
   ]
 }

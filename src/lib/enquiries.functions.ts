@@ -98,7 +98,7 @@ export const listEnquiries = createServerFn({ method: "POST" })
   .inputValidator((data: { status?: string; page?: number } | undefined) => ({ status: String(data?.status ?? "new"), page: Math.max(0, Math.floor(Number(data?.page ?? 0))) }))
   .handler(async ({ data }): Promise<{ items: Enquiry[]; total: number }> => {
     const { requireStaff } = await import("@/lib/staff.server");
-    await requireStaff();
+    await requireStaff({ capability: "operations" });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     let query = supabaseAdmin
       .from("product_enquiries")
@@ -140,7 +140,7 @@ export const setEnquiryStatus = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     const { requireStaff, logAudit } = await import("@/lib/staff.server");
-    const actor = await requireStaff();
+    const actor = await requireStaff({ capability: "operations" });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin
       .from("product_enquiries")
@@ -174,7 +174,7 @@ export const replyToEnquiry = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<{ ok: boolean; message: string; quoteLink?: string }> => {
     const { requireStaff, logAudit } = await import("@/lib/staff.server");
-    const actor = await requireStaff();
+    const actor = await requireStaff({ capability: "operations" });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { sendWhatsAppText } = await import("@/lib/whatsapp.server");
 
@@ -248,7 +248,7 @@ export const matchEnquiryProduct = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     const { requireStaff, logAudit } = await import("@/lib/staff.server");
-    const actor = await requireStaff();
+    const actor = await requireStaff({ capability: "operations" });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: product } = await supabaseAdmin
       .from("products")

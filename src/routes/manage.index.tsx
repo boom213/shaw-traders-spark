@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { SparkCharge } from "@/components/site/SparkLoaders";
 import { SchemaHealthAlert } from "@/components/manage/SchemaHealthAlert";
@@ -6,6 +6,7 @@ import { TradeApprovalDriftAlert } from "@/components/manage/TradeApprovalDriftA
 import { dashboard } from "@/lib/dashboard.functions";
 import { needsAttention } from "@/lib/attention.functions";
 import { formatINR } from "@/lib/catalog";
+import { can, roleAtLeast } from "@/lib/staff-permissions";
 
 
 export const Route = createFileRoute("/manage/")({
@@ -31,7 +32,10 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
   );
 }
 
+const manageRoute = getRouteApi("/manage");
+
 function ManageOverview() {
+  const { staff } = manageRoute.useRouteContext();
   const { data, isPending } = useQuery({ queryKey: ["manage-dashboard"], queryFn: () => dashboard() });
   const { data: attention } = useQuery({ queryKey: ["manage-attention"], queryFn: () => needsAttention() });
 
@@ -41,8 +45,8 @@ function ManageOverview() {
 
   return (
     <div className="space-y-6">
-      <SchemaHealthAlert />
-      <TradeApprovalDriftAlert />
+      <SchemaHealthAlert enabled={can(staff.role, "settings")} />
+      <TradeApprovalDriftAlert enabled={roleAtLeast(staff.role, "manager")} />
       {data.needsPaymentReview > 0 && (
         <Link to="/manage/orders" search={{}} className="flex items-center justify-between gap-3 rounded-2xl border border-destructive bg-card p-4 shadow-[var(--shadow-card)]">
           <span className="font-semibold text-destructive">Payments need manual review</span>
@@ -67,9 +71,9 @@ function ManageOverview() {
 
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
 
-        <Stat label="Orders today" value={String(data.todayOrders)} note={formatINR(data.todayRevenue)} />
-        <Stat label="This week" value={formatINR(data.weekRevenue)} note="Sales value" />
-        <Stat label="Last 30 days" value={formatINR(data.monthRevenue)} note="Sales value" />
+        <Stat label="Orders today" value={String(data.todayOrders)} note={data.showMoney ? formatINR(data.todayRevenue) : "Orders placed"} />
+        {data.showMoney && <Stat label="This week" value={formatINR(data.weekRevenue)} note="Sales value" />}
+        {data.showMoney && <Stat label="Last 30 days" value={formatINR(data.monthRevenue)} note="Sales value" />}
         <Stat label="To pack" value={String(data.pendingOrders)} note="Orders waiting" />
       </div>
 
@@ -80,7 +84,7 @@ function ManageOverview() {
             {data.bestSellers.map((b) => (
               <li key={b.name} className="flex justify-between gap-3">
                 <span className="line-clamp-1">{b.name}</span>
-                <span className="shrink-0 text-muted-foreground">{b.qty} sold · {formatINR(b.revenue)}</span>
+                <span className="shrink-0 text-muted-foreground">{b.qty} sold{data.showMoney ? ` · ${formatINR(b.revenue)}` : ""}</span>
               </li>
             ))}
           </ul>

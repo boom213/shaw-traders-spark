@@ -39,6 +39,6 @@ export async function needsAttentionData(): Promise<Attention> {
 /** Manager panel view of the same list. */
 export const needsAttention = createServerFn({ method: "POST" }).handler(async (): Promise<Attention> => {
   const { requireStaff } = await import("@/lib/staff.server");
-  await requireStaff();
+  await requireStaff({ capability: "operations" });
   return needsAttentionData();
 });

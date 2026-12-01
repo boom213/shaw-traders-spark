@@ -11,6 +11,7 @@ export type StaffCapability =
   | "content"
   | "reports"
   | "settings"
+  | "staff.team"
   | "staff.manage";
 
 const RANK: Record<StaffRole, number> = { online_sales: 0, staff: 1, manager: 2, owner: 3, super_admin: 4 };
@@ -31,9 +32,10 @@ export const CAPABILITY_ROLE: Record<StaffCapability, StaffRole> = {
   "counter-sales": "manager",
   "vendor-finance": "manager",
   quotes: "manager",
-  content: "manager",
+  content: "owner",
   reports: "owner",
   settings: "owner",
+  "staff.team": "owner",
   "staff.manage": "super_admin",
 };
 
@@ -71,7 +73,7 @@ export const MANAGE_ROUTE_CAPABILITY = {
   "/manage/domain": "settings",
   "/manage/settings": "settings",
   "/manage/brand-catalogue": "settings",
-  "/manage/staff": "staff.manage",
+  "/manage/staff": "staff.team",
 } as const satisfies Record<string, StaffCapability>;
 
 export function capabilityForManagePath(pathname: string): StaffCapability {

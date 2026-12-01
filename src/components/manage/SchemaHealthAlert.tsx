@@ -4,11 +4,12 @@ import { AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { schemaHealth } from "@/lib/schema-health.functions";
 
-export function SchemaHealthAlert() {
+export function SchemaHealthAlert({ enabled = true }: { enabled?: boolean }) {
   const checkSchema = useServerFn(schemaHealth);
   const { data: missing } = useQuery({
     queryKey: ["schema-health"],
     queryFn: () => checkSchema(),
+    enabled,
   });
 
   if (!missing?.length) return null;

@@ -248,7 +248,7 @@ export const listStaff = createServerFn({ method: "POST" })
   .inputValidator((data: StaffListInput) => staffListSchema.parse(data))
   .handler(async ({ data }): Promise<{ items: StaffMember[]; total: number }> => {
   const { requireStaff } = await import("@/lib/staff.server");
-  const me = await requireStaff({ capability: "staff.manage" });
+  const me = await requireStaff({ capability: "staff.team" });
   const sb = await adminClient();
   const { data: rows } = await sb
     .from("staff_roles")
@@ -266,7 +266,8 @@ export const listStaff = createServerFn({ method: "POST" })
       role,
       since: String(r.created_at),
       isYou: r.profile_id === me.userId,
-      locked: role === "super_admin",
+      // Owners manage only lower roles; Owner and super admin accounts stay with the super admin.
+      locked: role === "super_admin" || (me.role !== "super_admin" && role === "owner"),
     };
     candidates.push(entry);
   }
@@ -278,7 +279,7 @@ export const inviteStaff = createServerFn({ method: "POST" })
   .inputValidator((data: { email: string; name: string; role: string }) => staffInviteSchema.parse(data))
   .handler(async ({ data }) => {
     const { requireStaff, logAudit, isSuperAdminEmail } = await import("@/lib/staff.server");
-    const me = await requireStaff({ superAdmin: true });
+    const me = await requireStaff({ capability: "staff.team" });
     if (!data.email.includes("@")) return { error: "Enter a valid email address." };
     if (data.name.length < 2) return { error: "Enter their name." };
     if (isSuperAdminEmail(data.email)) {
@@ -302,6 +303,13 @@ export const inviteStaff = createServerFn({ method: "POST" })
       userId = list.users.find((u) => (u.email ?? "").toLowerCase() === data.email)?.id ?? null;
     }
     if (!userId) return { error: error?.message ?? "Could not create that account." };
+    if (me.role !== "super_admin") {
+      const { data: existing, error: existingError } = await sb.from("staff_roles").select("role").eq("profile_id", userId);
+      if (existingError) return { error: existingError.message };
+      if ((existing ?? []).some((entry) => entry.role === "owner" || entry.role === "super_admin")) {
+        return { error: "Only a super admin can change an Owner's access." };
+      }
+    }
 
     const profileError = await ensureProfile(sb, userId, data.name, data.email);
     if (profileError) return { error: profileError.message };
@@ -356,7 +364,7 @@ export const changeStaffRole = createServerFn({ method: "POST" })
   .inputValidator((data: { profileId: string; role: "online_sales" | "staff" | "manager" }) => staffRoleChangeSchema.parse(data))
   .handler(async ({ data }) => {
     const { requireStaff, logAudit } = await import("@/lib/staff.server");
-    const me = await requireStaff({ superAdmin: true });
+    const me = await requireStaff({ capability: "staff.team" });
     if (data.profileId === me.userId) return { error: "You cannot change your own access." };
 
     const sb = await adminClient();
@@ -395,13 +403,16 @@ export const revokeStaff = createServerFn({ method: "POST" })
   .inputValidator((data: { profileId: string }) => ({ profileId: clean(data?.profileId) }))
   .handler(async ({ data }) => {
     const { requireStaff, logAudit, isSuperAdminEmail } = await import("@/lib/staff.server");
-    const me = await requireStaff({ superAdmin: true });
+    const me = await requireStaff({ capability: "staff.team" });
     if (data.profileId === me.userId) return { error: "You cannot remove your own access." };
 
     const sb = await adminClient();
     const { data: roles } = await sb.from("staff_roles").select("role").eq("profile_id", data.profileId);
     if ((roles ?? []).some((r) => r.role === "super_admin")) {
       return { error: "Super admins cannot be removed." };
+    }
+    if (me.role !== "super_admin" && (roles ?? []).some((r) => r.role === "owner")) {
+      return { error: "Only a super admin can remove an Owner." };
     }
     const { data: person } = await sb.from("profiles").select("email").eq("id", data.profileId).maybeSingle();
     if (person?.email && isSuperAdminEmail(person.email)) {

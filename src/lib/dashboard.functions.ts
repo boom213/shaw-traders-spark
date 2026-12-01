@@ -4,9 +4,9 @@ type Row = Record<string, any>;
 
 async function admin() {
   const { requireStaff } = await import("@/lib/staff.server");
-  await requireStaff();
+  const actor = await requireStaff({ capability: "operations" });
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  return supabaseAdmin;
+  return { sb: supabaseAdmin, actor };
 }
 
 const IST = 5.5 * 60 * 60 * 1000;
@@ -18,6 +18,8 @@ const istMidnight = (daysBack: number) => {
 };
 
 export type Dashboard = {
+  /** Sales money figures are for Manager and above; below that they come back as 0. */
+  showMoney: boolean;
   todayOrders: number;
   todayRevenue: number;
   weekRevenue: number;
@@ -34,7 +36,10 @@ export type Dashboard = {
 };
 
 export const dashboard = createServerFn({ method: "POST" }).handler(async (): Promise<Dashboard> => {
-  const sb = await admin();
+  const { sb, actor } = await admin();
+  const { roleAtLeast } = await import("@/lib/staff-permissions");
+  const showMoney = roleAtLeast(actor.role, "manager");
+  const money = (value: unknown) => (showMoney ? Number(value ?? 0) : 0);
   const monthStart = istMidnight(30);
 
   const [summaryRes, missesRes, errorsRes, orderReviewRes, bookingReviewRes] = await Promise.all([
@@ -54,12 +59,13 @@ export const dashboard = createServerFn({ method: "POST" }).handler(async (): Pr
   const summary = (summaryRes.data ?? {}) as Row;
 
   return {
+    showMoney,
     todayOrders: Number(summary['todayOrders'] ?? 0),
-    todayRevenue: Number(summary['todayRevenue'] ?? 0),
-    weekRevenue: Number(summary['weekRevenue'] ?? 0),
-    monthRevenue: Number(summary['monthRevenue'] ?? 0),
+    todayRevenue: money(summary['todayRevenue']),
+    weekRevenue: money(summary['weekRevenue']),
+    monthRevenue: money(summary['monthRevenue']),
     pendingOrders: Number(summary['pendingOrders'] ?? 0),
-    bestSellers: ((summary['bestSellers'] ?? []) as Row[]).map((item) => ({ name: String(item['name']), qty: Number(item['qty']), revenue: Number(item['revenue']) })),
+    bestSellers: ((summary['bestSellers'] ?? []) as Row[]).map((item) => ({ name: String(item['name']), qty: Number(item['qty']), revenue: money(item['revenue']) })),
     noPhoto: Number(summary['noPhoto'] ?? 0),
     noPrice: Number(summary['noPrice'] ?? 0),
     lowStock: ((summary['lowStock'] ?? []) as Row[]).map((item) => ({ id: String(item['id']), name: String(item['name']), stock: Number(item['stock']), threshold: Number(item['threshold']) })),

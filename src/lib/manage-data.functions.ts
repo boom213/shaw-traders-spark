@@ -5,6 +5,8 @@ import { resolvedTrackingUrl } from "@/lib/couriers";
 type Row = Record<string, any>;
 
 export type ManageOrder = {
+  /** True only on the detail view when the signed-in staff member may refund (Manager+). */
+  canRefund?: boolean;
   id: string;
   humanId: string;
   token: string;
@@ -143,13 +145,14 @@ export const manageOrders = createServerFn({ method: "POST" })
 export const manageOrder = createServerFn({ method: "POST" })
   .inputValidator((data: { orderId: string }) => ({ orderId: String(data?.orderId ?? "") }))
   .handler(async ({ data }): Promise<ManageOrder | null> => {
-    const { sb } = await onlineOrderAdmin(data.orderId);
+    const { sb, actor } = await onlineOrderAdmin(data.orderId);
+    const { roleAtLeast } = await import("@/lib/staff-permissions");
     const { data: counterSale, error: counterError } = await sb.from("counter_sales").select("order_id").eq("order_id", data.orderId).maybeSingle();
     if (counterError) throw new Error(counterError.message);
     if (counterSale) return null;
     const { data: row, error } = await sb.from("orders").select(MANAGE_ORDER_SELECT).eq("id", data.orderId).maybeSingle();
     if (error) throw new Error(error.message);
-    return row ? mapManageOrder(row) : null;
+    return row ? { ...mapManageOrder(row), canRefund: roleAtLeast(actor.role, "manager") } : null;
   });
 
 export const manageOrderCounts = createServerFn({ method: "POST" }).handler(async (): Promise<{ newOrders: number; counterToday: number }> => {
@@ -730,54 +733,62 @@ export const decideOrderRequest = createServerFn({ method: "POST" })
 
 /** Record a refund against the payment (through Razorpay when it was paid online). */
 export const recordRefund = createServerFn({ method: "POST" })
-  .inputValidator((data: { orderId: string; amount: number; note?: string; viaRazorpay?: boolean }) => ({
+  .inputValidator((data: { orderId: string; amount: number; note?: string; viaRazorpay?: boolean; requestId?: string }) => ({
     orderId: String(data?.orderId ?? ""),
     amount: Math.max(0, Number(data?.amount) || 0),
     note: String(data?.note ?? "").trim().slice(0, 300),
     viaRazorpay: data?.viaRazorpay !== false,
+    requestId: String(data?.requestId ?? "").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 64),
   }))
   .handler(async ({ data }) => {
     const { sb, actor, logAudit } = await onlineOrderAdmin(data.orderId);
+    const { roleAtLeast } = await import("@/lib/staff-permissions");
+    if (!roleAtLeast(actor.role, "manager")) return { ok: false as const, error: "Only a Manager or above can refund an order." };
     if (data.amount <= 0) return { ok: false as const, error: "Enter the refund amount." };
 
     const { data: order } = await sb
       .from("orders")
-      .select("id, human_id, total, refunded_total, payment_status, provider_payment_id")
+      .select("id, payment_status, provider_payment_id")
       .eq("id", data.orderId)
       .maybeSingle();
     if (!order) return { ok: false as const, error: "Order not found." };
-    const already = Number(order.refunded_total ?? 0);
-    if (already + data.amount > Number(order.total) + 0.01) {
-      return { ok: false as const, error: `Only ${Number(order.total) - already} is left to refund on this order.` };
-    }
 
-    let method = "manual";
+    const viaRazorpay = data.viaRazorpay && order.payment_status === "paid" && Boolean(order.provider_payment_id);
+    const method = viaRazorpay ? "razorpay" : "manual";
+    const key = data.requestId ? `${order.id}:${data.requestId}` : null;
+
+    const { data: reserved, error: reserveError } = await sb.rpc("reserve_refund", {
+      p_order_id: order.id,
+      p_amount: data.amount,
+      p_method: method,
+      p_note: data.note,
+      p_created_by: actor.name,
+      p_key: key as string,
+    });
+    if (reserveError) return { ok: false as const, error: "Could not record the refund. Please try again." };
+    const slot = (Array.isArray(reserved) ? reserved[0] : reserved) as { refund_id: string | null; duplicate: boolean; error: string | null } | undefined;
+    if (!slot || slot.error || !slot.refund_id) return { ok: false as const, error: slot?.error ?? "Could not record the refund. Please try again." };
+    if (slot.duplicate) return { ok: true as const };
+
     let providerRefundId: string | null = null;
-    if (data.viaRazorpay && order.payment_status === "paid" && order.provider_payment_id) {
+    if (viaRazorpay) {
       const { refundRazorpayPayment } = await import("@/lib/razorpay.server");
-      const res = await refundRazorpayPayment(String(order.provider_payment_id), data.amount);
-      if ("error" in res) return { ok: false as const, error: res.error };
-      method = "razorpay";
+      const res = await refundRazorpayPayment(String(order.provider_payment_id), data.amount, {
+        idempotencyKey: slot.refund_id,
+        refundRowId: slot.refund_id,
+      });
+      if ("error" in res) {
+        await sb.from("refunds").update({ status: "failed", note: `${data.note ? `${data.note} — ` : ""}Razorpay refused: ${res.error.slice(0, 150)}` } as never).eq("id", slot.refund_id);
+        return { ok: false as const, error: res.error };
+      }
       providerRefundId = res.refund.id;
-    }
-
-    const { error: refundError } = await sb.from("refunds").insert({
-      order_id: order.id,
-      amount: data.amount,
-      method,
-      provider_refund_id: providerRefundId,
-      provider_payment_id: order.provider_payment_id ?? null,
-      status: "recorded",
-      note: data.note || null,
-      created_by: actor.name,
-    } as never);
-    if (refundError) {
-      return {
-        ok: false as const,
-        error: providerRefundId
-          ? `Razorpay refunded ${data.amount} (refund ${providerRefundId}), but it could not be recorded here. Do not refund again — note this refund ID and contact support.`
-          : "Could not record the refund. Please try again.",
-      };
+      const { error: saveError } = await sb.from("refunds").update({ status: "recorded", provider_refund_id: providerRefundId } as never).eq("id", slot.refund_id);
+      if (saveError) {
+        return {
+          ok: false as const,
+          error: `Razorpay refunded ${data.amount} (refund ${providerRefundId}), but it could not be recorded here. Do not refund again — note this refund ID and contact support.`,
+        };
+      }
     }
 
     const { error: syncError } = await sb.rpc("sync_order_refund_total", { p_order_id: order.id });

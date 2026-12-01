@@ -25,7 +25,10 @@
 - Sales Manager gets server-enforced online-order-only access; online queries exclude `counter_sales.order_id` and Counter Sales stays separate.
 - Keep the online-order index compact; full fulfilment, refund, and review controls live on its Manager detail route.
 - Router events don't mutate state; log errors. Use Spark loaders.
-- Owner controls settings/reports/trade; audit grants; invite Sales Manager/Staff/Manager.
+- Owner: settings/reports/trade/content + lower staff accounts (`staff.team`); Owners and audit log are super-admin (`staff.manage`).
+- No authenticated/anon write grants on staff tables (only own profile/addresses/user_lists, review insert, own trade application); role checks were bypassable via the public API.
+- Refunds: Manager+, via `reserve_refund` (lock + idempotency key) — prevents double refunds.
+- Overview money is Manager+; enquiries/reviews/bookings/Overview need `operations`.
 - Reset requests use `/forgot-password`; recovery sessions set new passwords.
 - Supplier purchases use a separate auditable, void-only ledger; never mix supplier payouts with customer QR collections.
 - Wholesale reviews: manual/atomic, no AI; GSTIN not PAN; retain old PAN/export. Form errors: post-submit, per-field, accessible, live-clearing; focus first invalid.

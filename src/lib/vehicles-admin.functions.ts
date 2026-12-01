@@ -353,7 +353,7 @@ export const listBookings = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<{ items: BookingRow[]; total: number }> => {
     const { requireStaff } = await import("@/lib/staff.server");
-    await requireStaff();
+    await requireStaff({ capability: "operations" });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     let query = supabaseAdmin
@@ -456,7 +456,7 @@ export const setBookingStatus = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<{ ok: boolean; error?: string }> => {
     const { requireStaff, logAudit } = await import("@/lib/staff.server");
-    const staff = await requireStaff();
+    const staff = await requireStaff({ capability: "operations" });
     if (!data.bookingId || !data.status) return { ok: false, error: "Pick a stage." };
     if (data.status === "delivered")
       return { ok: false, error: "Use Record handover to deliver this booking." };
@@ -572,7 +572,7 @@ export const listLeads = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<{ items: LeadRow[]; total: number }> => {
     const { requireStaff } = await import("@/lib/staff.server");
-    await requireStaff();
+    await requireStaff({ capability: "operations" });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const sel = "*, products(name)";
     const model = (r: Record<string, any>) =>
@@ -683,7 +683,7 @@ export const updateLead = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<{ ok: boolean; error?: string }> => {
     const { requireStaff, logAudit } = await import("@/lib/staff.server");
-    const staff = await requireStaff();
+    const staff = await requireStaff({ capability: "operations" });
     const table = LEAD_TABLES[data.kind];
     if (!table || !data.id) return { ok: false, error: "Unknown request." };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -719,7 +719,7 @@ export type ServiceDueRow = {
 export const listServiceDue = createServerFn({ method: "POST" }).handler(
   async (): Promise<ServiceDueRow[]> => {
     const { requireStaff } = await import("@/lib/staff.server");
-    await requireStaff();
+    await requireStaff({ capability: "operations" });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rows } = await supabaseAdmin
       .from("service_schedule")
@@ -767,7 +767,7 @@ export const addServiceRecord = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<{ ok: boolean; error?: string }> => {
     const { requireStaff, logAudit } = await import("@/lib/staff.server");
-    const staff = await requireStaff();
+    const staff = await requireStaff({ capability: "operations" });
     if (!data.registrationId || !data.workDone)
       return { ok: false, error: "Say what work was done." };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

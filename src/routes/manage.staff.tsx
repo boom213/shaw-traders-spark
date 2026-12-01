@@ -128,7 +128,8 @@ const CAPABILITY_LABEL: Record<StaffCapability, string> = {
   content: "Content",
   reports: "Reports",
   settings: "Settings",
-  "staff.manage": "Staff management",
+  "staff.team": "Staff accounts",
+  "staff.manage": "Owners and audit log",
 };
 const AUDIT_GROUPS: Array<{ value: AuditGroup; label: string }> = [
   { value: "all", label: "All event types" },
@@ -194,7 +195,8 @@ function StaffPage() {
   const [auditPage, setAuditPage] = useState(0);
 
   const { data: me } = useQuery({ queryKey: ["staff-session"], queryFn: () => session() });
-  const canManage = Boolean(me?.signedIn && me.superAdmin);
+  const canManage = Boolean(me?.signedIn && (me.superAdmin || me.role === "owner"));
+  const canSeeAudit = Boolean(me?.signedIn && me.superAdmin);
   const staffQuery = useQuery({
     queryKey: ["staff-list", search, roleFilter, sort, page, MANAGE_PAGE_SIZE],
     queryFn: () => list({ data: { q: search, role: roleFilter, sort, page, pageSize: MANAGE_PAGE_SIZE } }),
@@ -255,7 +257,7 @@ function StaffPage() {
       <div className="space-y-6">
         <SectionHeading
           title="Staff access"
-          subtitle={canManage ? "Manage who can open this panel" : "Only a Permanent admin can add or remove people"}
+          subtitle={canManage ? "Manage who can open this panel" : "Only an Owner or Permanent admin can add or remove people"}
           as="h1"
           action={canManage ? (
             <Button type="button" onClick={() => { setTempPassword(null); setInviteOpen((open) => !open); }}>
@@ -342,7 +344,7 @@ function StaffPage() {
           {!staffQuery.isPending && !staffQuery.isError && <ListPager page={page} total={total} busy={staffQuery.isFetching} onPage={setPage} />}
         </section>
 
-        <Accordion type="single" collapsible value={auditOpen ? "activity" : ""} onValueChange={(value) => { setAuditOpen(value === "activity"); if (value !== "activity") setAuditPage(0); }}>
+        {canSeeAudit && <Accordion type="single" collapsible value={auditOpen ? "activity" : ""} onValueChange={(value) => { setAuditOpen(value === "activity"); if (value !== "activity") setAuditPage(0); }}>
           <AccordionItem value="activity" className="rounded-2xl border border-border bg-card px-4 shadow-[var(--shadow-card)]">
             <AccordionTrigger className="hover:no-underline">
               <span><span className="block font-display text-base font-semibold">Recent changes</span><span className="mt-0.5 block text-xs font-normal text-muted-foreground">Every catalogue, price, stock and order update</span></span>
@@ -358,7 +360,7 @@ function StaffPage() {
               {!auditQuery.isPending && !auditQuery.isError && <ListPager page={auditPage} total={auditQuery.data?.total ?? 0} busy={auditQuery.isFetching} onPage={setAuditPage} />}
             </AccordionContent>
           </AccordionItem>
-        </Accordion>
+        </Accordion>}
       </div>
 
       <StaffDetailsSheet member={details} open={Boolean(details)} side={isMobile ? "bottom" : "right"} canManage={canManage} rolePending={roleMutation.isPending} onOpenChange={(open) => { if (!open) setDetails(null); }} onSaveRole={(member, nextRole) => roleMutation.mutate({ profileId: member.profileId, role: nextRole })} onRemove={setRemoveTarget} />
