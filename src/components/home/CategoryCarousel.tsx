@@ -12,7 +12,8 @@ export function CategoryCarousel({ categories, limit, showOthers = false }: { ca
   const { data } = useQuery({ ...categoriesQuery(), enabled: !categories });
   const categoryName = useCategoryName();
   const t = useT();
-  const all = categories ?? data ?? [];
+  // Empty categories stay hidden until they have listed parts.
+  const all = (categories ?? data ?? []).filter((c) => c.hasProducts !== false);
   const list = limit === undefined ? all : all.slice(0, limit);
   if (list.length === 0) return null;
 

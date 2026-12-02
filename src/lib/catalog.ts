@@ -51,6 +51,8 @@ export type Category = {
   icon?: string | null;
   imageUrl?: string;
   productCount?: number;
+  /** At least one visible part is listed (same rule as the sitemap). */
+  hasProducts?: boolean;
 };
 
 export type Review = {
@@ -211,3 +213,8 @@ export const breadcrumbLd = (trail: { name: string; path: string }[]) => ({
     })),
   }),
 });
+
+/** Categories customers should be sent to: only those with listed parts, original order kept. */
+export function visibleNavCategories<T extends { hasProducts?: boolean }>(categories: readonly T[] | null | undefined): T[] {
+  return (categories ?? []).filter((c) => c.hasProducts === true);
+}

@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { MapPin, MessageCircle, Phone } from "lucide-react";
-import { BUSINESS, whatsappLink } from "@/lib/catalog";
+import { BUSINESS, visibleNavCategories, whatsappLink } from "@/lib/catalog";
 import { categoriesQuery } from "@/lib/queries";
 import { useCategoryName } from "@/lib/i18n";
 import { shopSettingsQuery } from "@/lib/shop-settings";
@@ -53,7 +53,7 @@ export function Footer() {
         <div>
           <h4 className="text-sm font-semibold">Shop</h4>
           <ul className="mt-3 grid gap-0.5 text-sm text-muted-foreground">
-            {(categories ?? []).slice(0, 7).map((c) => (
+            {visibleNavCategories(categories).slice(0, 7).map((c) => (
               <li key={c.slug}>
                 <Link to="/category/$slug" params={{ slug: c.slug }} className="inline-flex min-h-8 min-w-8 items-center text-left hover:text-foreground">
                   {categoryName(c)}

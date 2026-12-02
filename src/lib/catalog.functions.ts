@@ -59,6 +59,7 @@ async function loadCategories(): Promise<Category[]> {
       icon: c.icon ?? null,
     ...(c.image_url ? { imageUrl: c.image_url } : {}),
     productCount: counts.get(c.slug) ?? 0,
+    hasProducts: (counts.get(c.slug) ?? 0) > 0,
   }));
 }
 

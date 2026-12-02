@@ -8,7 +8,7 @@ import { SearchBox } from "@/components/site/SearchBox";
 import { useT, useCategoryName } from "@/lib/i18n";
 import { useStore } from "@/hooks/useStore";
 import { useSiteOrdering } from "@/hooks/useOrderingMode";
-import { BUSINESS, NAV_CATEGORIES, whatsappLink, type Category } from "@/lib/catalog";
+import { BUSINESS, NAV_CATEGORIES, visibleNavCategories, whatsappLink, type Category } from "@/lib/catalog";
 import { categoriesQuery } from "@/lib/queries";
 import { AccountMenu } from "@/components/site/AccountMenu";
 import { categoryIcon } from "@/components/site/category-icons";
@@ -135,7 +135,7 @@ export function Header() {
   const { data: categories } = useSuspenseQuery(categoriesQuery());
   const { data: staff } = useQuery({ queryKey: ["account-staff-session", user?.id], queryFn: () => staffSession(), enabled: Boolean(user), retry: false });
   const isStaff = Boolean(staff?.signedIn);
-  const navCategories = NAV_CATEGORIES.map((slug) => (categories ?? []).find((c) => c.slug === slug)).filter(
+  const navCategories = NAV_CATEGORIES.map((slug) => visibleNavCategories(categories).find((c) => c.slug === slug)).filter(
     (c): c is NonNullable<typeof c> => Boolean(c),
   );
   const [menu, setMenu] = useState(false);
@@ -161,6 +161,7 @@ export function Header() {
             <nav className="grid gap-1 text-sm">
               {[
                 { to: "/shop", label: t("nav.shop") },
+                { to: "/categories", label: t("nav.categories") },
                 { to: "/trade", label: t("nav.tradeAccount") },
                 { to: "/bulk", label: t("nav.bulk") },
                 { to: "/service", label: t("nav.service") },
@@ -269,6 +270,7 @@ export function Header() {
         <div className="container-page flex h-11 items-center justify-center gap-4">
           {[
             { to: "/shop", label: t("nav.shopShort") },
+            { to: "/categories", label: t("nav.categories") },
             { to: "/trade", label: t("nav.trade") },
             { to: "/bulk", label: t("nav.bulkShort") },
             { to: "/service", label: t("nav.service") },

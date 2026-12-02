@@ -4,11 +4,12 @@ import { ArrowRight } from "lucide-react";
 import { categoriesQuery } from "@/lib/queries";
 import { categoryIcon } from "@/components/site/category-icons";
 import { useCategoryName } from "@/lib/i18n";
+import { visibleNavCategories } from "@/lib/catalog";
 
 export function CategoryGrid({ limit }: { limit?: number }) {
   const { data, isPending } = useQuery(categoriesQuery());
   const categoryName = useCategoryName();
-  const list = (data ?? []).slice(0, limit ?? undefined);
+  const list = visibleNavCategories(data).slice(0, limit ?? undefined);
 
   if (isPending) {
     return (
