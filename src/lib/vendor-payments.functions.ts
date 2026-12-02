@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { clampFinanceRange } from "@/lib/finance-window";
 
 type Row = Record<string, unknown>;
 
@@ -41,6 +42,8 @@ export const vendorDashboard = createServerFn({ method: "POST" })
   .inputValidator((data: { page?: number; vendorId?: string; from?: string; to?: string } | undefined) => ({ page: Math.max(0, Math.floor(Number(data?.page ?? 0))), vendorId: text(data?.vendorId, 40), from: /^\d{4}-\d{2}-\d{2}$/.test(String(data?.from)) ? String(data?.from) : "", to: /^\d{4}-\d{2}-\d{2}$/.test(String(data?.to)) ? String(data?.to) : "" }))
   .handler(async ({ data }) => {
   const { sb, actor } = await vendorAdmin();
+  const range = clampFinanceRange(actor.role, data.from || null, data.to || null);
+  data = { ...data, from: range.from ?? "", to: range.to ?? "" };
   const monthStart = new Date();
   monthStart.setUTCDate(1);
   monthStart.setUTCHours(0, 0, 0, 0);
@@ -88,6 +91,7 @@ export const vendorDashboard = createServerFn({ method: "POST" })
     filteredAmount: (filteredRows ?? []).reduce((sum, row) => sum + Number(row.amount ?? 0), 0),
     cashThisMonth: (cashRows ?? []).reduce((sum, row) => sum + Number(row.amount ?? 0), 0),
     canManageVendors: actor.role === "super_admin",
+    historyLimitedFrom: range.earliest,
   };
 });
 

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { FinanceHistoryNotice } from "@/components/manage/FinanceHistory";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +38,7 @@ export function BookingReceipts({ bookingId, role }: { bookingId: string; role: 
           Could not load receipts.
         </p>
       )}
+      <FinanceHistoryNotice from={data?.historyLimitedFrom} />
       {data?.receipts.map((r) => (
         <div
           key={r.id}

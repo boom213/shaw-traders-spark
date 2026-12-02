@@ -48,7 +48,7 @@
 - Free-text search inside PostgREST `.or()` filters goes through `ilikeAny`/`safeSearchTerm` (`src/lib/postgrest-filter.ts`), never raw string interpolation — typed text could otherwise add or change filters.
 - Email redirect targets built from request headers go through `trustedSiteOrigin` — an Origin header is attacker-controlled.
 - Customers never insert `orders`/`order_items` directly (no INSERT grant/policy); orders come only from the checkout RPCs, and money/tier helpers (`trade_balance`, `trade_overdue`, `tier_price`, `customer_tier`) are service-role-only.
-- Export CSV buttons take the page's `rowCount` and stay disabled until the list has rows (`canExportCsv`) — downloading an empty file confused staff.
+- Export CSV buttons stay disabled until `rowCount` > 0 (`canExportCsv`). Why: empty files confused staff.
 - Only visitor-facing, read-only data may use the per-instance `createTtlCache` (currently the homepage feed, 30s); never cache reads that staff screens show after an edit, or "Saved" would look undone.
 - The router dehydrates the per-request QueryClient into the page (src/router.tsx); server loaders must only cache public data — never per-user or staff data — because it is embedded in the HTML.
 - Counter Sales product search reuses search_product_ids (categories, typos, vehicle models) plus plain name/SKU/brand/model/shelf matches, lists out-of-stock items after in-stock ones, and searches as staff type (250 ms pause).
@@ -58,7 +58,8 @@
 
 - SEO: product titles use productHeading (src/lib/seo.ts) so the shop's own brand is never repeated; categories with no visible parts are noindex and left out of sitemap.xml (same population as the category page: visible parts in that category); /account is noindex and not in the sitemap. Why: thin or private pages hurt search ranking.
 - /shop's loader awaits only the product list; filter options (listFacets) load in the browser and are cached per server instance for 10 minutes like homeFeed. Why: listFacets reads every visible product and was holding the whole page for ~1.5 s.
-- /shop dims the product grid and shows a floating "Loading…" pill (shopIsUpdating in src/lib/shop-loading.ts) while Next/Previous, filters or sort load the next result; the old products stay visible meanwhile. Why: page changes wait for the loader and looked stuck.
+- /shop dims its grid with a "Loading…" pill (shopIsUpdating) while page/filter/sort loads. Why: looked stuck.
 
 - Product photos are served through edgeCachedResponse (Cloudflare caches.default, src/lib/edge-cache.ts; review photos excluded) and the home feed through edgeCachedJson (60 s) on top of the 30 s memory cache; product thumbnails are never stored or served bigger than their original. No background refreshes after a response: Workers cancel unfinished work, so caches only fill inside the request that loads them. Why: photos and the home feed were rebuilt by the server for every visitor (0.6–3.6 s photos, ~2.2 s feed).
 - Phone layout: only the logo row and search stay pinned (the category strip scrolls away below lg); New Arrivals comes straight after categories on the home page; product pages show a phone-only buy bar (useInView callback ref) once the main buttons scroll out of view; cards hide the shop's own brand (isShopOwnBrand in src/lib/seo.ts). Why: the pinned header and buried products left little room to shop on phones.
+- Finance lists/reports/exports clamp to 30 IST days below super_admin (src/lib/finance-window.ts + can_read_finance_row RLS); balances and single records stay reachable. Why: owner decision.

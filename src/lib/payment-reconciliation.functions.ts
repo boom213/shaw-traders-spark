@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { csvFileName, toCsv, type CsvExportResult } from "@/lib/csv";
+import { clampFinanceRange } from "@/lib/finance-window";
 import { classifyRazorpayPayment, type ReconciliationState } from "@/lib/payment-reconciliation";
 
 type Input = { q: string; state: string; from: string; to: string; page: number; pageSize?: number };
@@ -22,7 +23,9 @@ function nameFromAddress(address: unknown) {
   return typeof name === "string" && name.trim() ? name : "Customer";
 }
 
-async function load(data: Input): Promise<ReconciliationPage> {
+async function load(data: Input, role: string): Promise<ReconciliationPage & { historyLimitedFrom: string | null; historyClamped: boolean }> {
+  const range = clampFinanceRange(role, data.from || null, data.to || null);
+  data = { ...data, from: range.from ?? "", to: range.to ?? "" };
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: counterRows, error: counterError } = await supabaseAdmin.from("counter_sales").select("order_id").not("order_id", "is", null);
   if (counterError) throw new Error(counterError.message);
@@ -59,17 +62,17 @@ async function load(data: Input): Promise<ReconciliationPage> {
   if (data.to) unmatched = unmatched.lte("created_at", `${data.to}T23:59:59+05:30`);
   const unmatchedResult = await unmatched;
   if (unmatchedResult.error) throw new Error(unmatchedResult.error.message);
-  return { items: data.state === "all" ? items : items.filter((item) => item.state === data.state), total: Number(count ?? 0), unmatched: (unmatchedResult.data ?? []).map((row) => ({ id: row.id, eventId: row.event_id, eventType: row.event_type, createdAt: row.created_at })) };
+  return { historyLimitedFrom: range.earliest, historyClamped: range.clamped, items: data.state === "all" ? items : items.filter((item) => item.state === data.state), total: Number(count ?? 0), unmatched: (unmatchedResult.data ?? []).map((row) => ({ id: row.id, eventId: row.event_id, eventType: row.event_type, createdAt: row.created_at })) };
 }
 
-export const razorpayReconciliation = createServerFn({ method: "POST" }).inputValidator(input).handler(async ({ data }) => { const { requireStaff } = await import("@/lib/staff.server"); await requireStaff({ capability: "reports" }); return load(data); });
+export const razorpayReconciliation = createServerFn({ method: "POST" }).inputValidator(input).handler(async ({ data }) => { const { requireStaff } = await import("@/lib/staff.server"); const actor = await requireStaff({ capability: "reports" }); return load(data, actor.role); });
 
 export const exportRazorpayReconciliationCsv = createServerFn({ method: "POST" }).inputValidator(input).handler(async ({ data }): Promise<CsvExportResult> => {
   const { csvExportContext, auditCsvExport } = await import("@/lib/csv.server");
   const context = await csvExportContext();
-  const report = await load({ ...data, page: 0, pageSize: 10_000 });
+  const report = await load({ ...data, page: 0, pageSize: 10_000 }, context.actor.role);
   const rows = report.items.map((row) => [row.placedAt, row.humanId, row.customerName, row.total, row.localStatus, row.state, row.reason, row.providerOrderId, row.providerOrderStatus, row.providerPaymentId, row.providerPaymentStatus, row.providerAmountPaise, row.providerCurrency, row.lastEvent, row.lastEventAt]);
   const output = { csv: toCsv(["Placed", "Order", "Customer", "Local total", "Local status", "Review state", "Reason", "Razorpay order ID", "Razorpay order status", "Payment ID", "Payment status", "Provider amount (paise)", "Currency", "Last callback", "Callback time"], rows), fileName: csvFileName("razorpay-review"), rows: rows.length, truncated: report.total > rows.length };
-  await auditCsvExport(context.sb as never, context.actor, context.logAudit, "razorpay-review", output, { q: data.q, state: data.state, from: data.from, to: data.to });
+  await auditCsvExport(context.sb as never, context.actor, context.logAudit, "razorpay-review", output, { q: data.q, state: data.state, from: data.from, to: data.to, ...(report.historyClamped ? { historyClamped: true } : {}) });
   return output;
 });

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { clampFinanceRange, financeHistoryStartIso } from "@/lib/finance-window";
 import { productThumbnailUrl } from "@/lib/product-photo";
 
 type Row = Record<string, any>;
@@ -225,8 +226,10 @@ export const searchCounterProducts = createServerFn({ method: "POST" })
 
 export const listCounterSales = createServerFn({ method: "POST" })
   .inputValidator((data: { q?: string; page?: number } | undefined) => ({ q: String(data?.q ?? "").trim().slice(0, 120), page: Math.max(0, Math.floor(Number(data?.page ?? 0))) }))
-  .handler(async ({ data }): Promise<{ items: CounterSale[]; total: number }> => {
-    const { sb } = await counterAdmin();
+  .handler(async ({ data }): Promise<{ items: CounterSale[]; total: number; historyLimitedFrom: string | null }> => {
+    const { sb, actor } = await counterAdmin();
+    // Lists are clamped to the finance window below super admin; a search (invoice number etc.) still finds older single sales.
+    const historyLimitedFrom = clampFinanceRange(actor.role, null, null).earliest;
     let orderIdsForSearch: string[] | null = null;
     let profileIdsForSearch: string[] | null = null;
     if (data.q) {
@@ -239,16 +242,17 @@ export const listCounterSales = createServerFn({ method: "POST" })
       profileIdsForSearch = ((matchingProfiles ?? []) as Row[]).map((row) => String(row.id));
     }
     const filters = [...(orderIdsForSearch?.length ? [`order_id.in.(${orderIdsForSearch.join(",")})`] : []), ...(profileIdsForSearch?.length ? [`profile_id.in.(${profileIdsForSearch.join(",")})`] : [])];
-    if (data.q && filters.length === 0) return { items: [], total: 0 };
+    if (data.q && filters.length === 0) return { items: [], total: 0, historyLimitedFrom };
     const { data: rows, error, count } = await withOptionalBusinessName((includeBusinessName) => {
       let query = sb.from("counter_sales").select(`order_id, profile_id, invoice_kind, price_override_reason, note, created_by_name, created_by_email, cancelled_at, cancel_reason, created_at, orders!inner(human_id), profiles!inner(${includeBusinessName ? "business_name, " : ""}full_name, phone)`, { count: "exact" }).order("created_at", { ascending: false });
       if (filters.length) query = query.or(filters.join(","));
+      else if (historyLimitedFrom) query = query.gte("created_at", financeHistoryStartIso());
       return query.range(data.page * 8, data.page * 8 + 7);
     });
     if (error) throw new Error(error.message);
     const orderIds = ((rows ?? []) as Row[]).map((row) => String(row['order_id']));
     const profileIds = [...new Set(((rows ?? []) as Row[]).map((row) => String(row['profile_id'])))];
-    if (orderIds.length === 0) return { items: [], total: count ?? 0 };
+    if (orderIds.length === 0) return { items: [], total: count ?? 0, historyLimitedFrom };
     const [{ data: orders }, { data: profiles }, { data: items }, { data: payments }] = await Promise.all([
       sb.from("orders").select("id, human_id, public_token, total, tax_amount, payment_status, credit_due_date").in("id", orderIds),
       withOptionalBusinessName((includeBusinessName) => sb.from("profiles").select(includeBusinessName ? "id, business_name, full_name, phone" : "id, full_name, phone").in("id", profileIds)),
@@ -274,7 +278,7 @@ export const listCounterSales = createServerFn({ method: "POST" })
         payments: payments.map((payment) => ({ id: String(payment['id']), amount: Number(payment['amount']), method: String(payment['method']), reference: payment['reference'] ?? null, note: payment['note'] ?? null, receivedOn: String(payment['received_on']), recordedBy: String(payment['recorded_by_name']), vendorName: (payment['qr_vendors'] as Row | null)?.['name'] ? String((payment['qr_vendors'] as Row)['name']) : null, status: payment['status'] === "pending" || payment['status'] === "bounced" ? payment['status'] : "cleared", clearedOn: payment['cleared_on'] ? String(payment['cleared_on']) : null, voidedAt: payment['voided_at'] ? String(payment['voided_at']) : null, voidReason: payment['void_reason'] ? String(payment['void_reason']) : null })),
       };
     });
-    return { items: mapped, total: count ?? 0 };
+    return { items: mapped, total: count ?? 0, historyLimitedFrom };
   });
 
 export const createCounterSale = createServerFn({ method: "POST" })

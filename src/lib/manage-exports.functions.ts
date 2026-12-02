@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { CSV_EXPORT_LIMIT, csvDateTime, csvFileName, toCsv, type CsvExportResult } from "@/lib/csv";
+import { clampFinanceRange } from "@/lib/finance-window";
 
 type Row = Record<string, any>;
 type ExportContext = Awaited<ReturnType<(typeof import("@/lib/csv.server"))["csvExportContext"]>>;
@@ -76,6 +77,8 @@ export const exportOrdersCsv = createServerFn({ method: "POST" })
   .inputValidator(orderInput)
   .handler(async ({ data }) => {
     const context = await (await import("@/lib/csv.server")).csvExportContext();
+    const financeWindow = clampFinanceRange(context.actor.role, data.from || null, data.to || null);
+    if (financeWindow) data = { ...data, from: financeWindow.from ?? data.from, to: financeWindow.to ?? data.to, ...(financeWindow.clamped ? { historyClamped: true } : {}) } as typeof data;
     const { data: idRows, error } = await context.sb.rpc("manage_order_page", {
       p_query: data.q,
       p_offset: 0,
@@ -164,6 +167,8 @@ export const exportCustomersCsv = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     const context = await (await import("@/lib/csv.server")).csvExportContext();
+    const financeWindow = clampFinanceRange(context.actor.role, data.from || null, data.to || null);
+    if (financeWindow) data = { ...data, from: financeWindow.from ?? data.from, to: financeWindow.to ?? data.to, ...(financeWindow.clamped ? { historyClamped: true } : {}) } as typeof data;
     const { data: rows, error } = await context.sb.rpc("manage_customer_page", {
       p_query: data.q,
       p_offset: 0,
@@ -277,6 +282,8 @@ export const exportBookingsCsv = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     const context = await (await import("@/lib/csv.server")).csvExportContext();
+    const financeWindow = clampFinanceRange(context.actor.role, data.from || null, data.to || null);
+    if (financeWindow) data = { ...data, from: financeWindow.from ?? data.from, to: financeWindow.to ?? data.to, ...(financeWindow.clamped ? { historyClamped: true } : {}) } as typeof data;
     let query = context.sb
       .from("vehicle_bookings")
       .select(
@@ -490,6 +497,8 @@ export const exportVendorTransactionsCsv = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     const context = await (await import("@/lib/csv.server")).csvExportContext();
+    const financeWindow = clampFinanceRange(context.actor.role, data.from || null, data.to || null);
+    if (financeWindow) data = { ...data, from: financeWindow.from ?? data.from, to: financeWindow.to ?? data.to, ...(financeWindow.clamped ? { historyClamped: true } : {}) } as typeof data;
     let query = context.sb
       .from("vendor_payments")
       .select(
@@ -597,6 +606,8 @@ export const exportCounterSalesCsv = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     const context = await (await import("@/lib/csv.server")).csvExportContext();
+    const financeWindow = clampFinanceRange(context.actor.role, data.from || null, data.to || null);
+    if (financeWindow) data = { ...data, from: financeWindow.from ?? data.from, to: financeWindow.to ?? data.to, ...(financeWindow.clamped ? { historyClamped: true } : {}) } as typeof data;
     let query = context.sb
       .from("counter_sales")
       .select(
@@ -687,6 +698,8 @@ export const exportSuppliersCsv = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     const context = await (await import("@/lib/csv.server")).csvExportContext();
+    const financeWindow = (data.from || data.to) ? clampFinanceRange(context.actor.role, data.from || null, data.to || null) : null;
+    if (financeWindow) data = { ...data, from: financeWindow.from ?? data.from, to: financeWindow.to ?? data.to, ...(financeWindow.clamped ? { historyClamped: true } : {}) } as typeof data;
     const { data: rows, error } = await context.sb.rpc("supplier_summary_page", {
       p_offset: 0,
       p_limit: CSV_EXPORT_LIMIT + 1,
@@ -743,6 +756,8 @@ export const exportTradeApplicationsCsv = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     const context = await (await import("@/lib/csv.server")).csvExportContext();
+    const financeWindow = clampFinanceRange(context.actor.role, data.from || null, data.to || null);
+    if (financeWindow) data = { ...data, from: financeWindow.from ?? data.from, to: financeWindow.to ?? data.to, ...(financeWindow.clamped ? { historyClamped: true } : {}) } as typeof data;
     let query = context.sb
       .from("trade_applications")
       .select(
@@ -804,6 +819,8 @@ export const exportTradeOutstandingCsv = createServerFn({ method: "POST" })
   .inputValidator((data: { from?: string; to?: string } | undefined) => dateInput(data))
   .handler(async ({ data }) => {
     const context = await (await import("@/lib/csv.server")).csvExportContext();
+    const financeWindow = (data.from || data.to) ? clampFinanceRange(context.actor.role, data.from || null, data.to || null) : null;
+    if (financeWindow) data = { ...data, from: financeWindow.from ?? data.from, to: financeWindow.to ?? data.to, ...(financeWindow.clamped ? { historyClamped: true } : {}) } as typeof data;
     const { data: rows, error } = await context.sb.rpc("manager_trade_outstanding_page", {
       p_offset: 0,
       p_limit: CSV_EXPORT_LIMIT + 1,

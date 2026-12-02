@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { clampFinanceRange, financeHistoryStartIso } from "@/lib/finance-window";
 import { productSaveError } from "@/lib/product-duplicates";
 import { mapPrice, mapSpecs } from "@/lib/vehicle-map";
 import { roleAtLeast } from "@/lib/staff-permissions";
@@ -896,24 +897,27 @@ export type BookingReceipt = {
 };
 export const listBookingReceipts = createServerFn({ method: "POST" })
   .inputValidator((data: { bookingId: string }) => data)
-  .handler(async ({ data }): Promise<{ receipts: BookingReceipt[]; outstanding: number }> => {
+  .handler(async ({ data }): Promise<{ receipts: BookingReceipt[]; outstanding: number; historyLimitedFrom: string | null }> => {
     const { requireStaff } = await import("@/lib/staff.server");
-    await requireStaff({ capability: "operations" });
+    const actor = await requireStaff({ capability: "operations" });
+    const historyLimitedFrom = clampFinanceRange(actor.role, null, null).earliest;
     const id = uuid(data.bookingId);
     if (!id) throw new Error("Unknown booking");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [rows, balance] = await Promise.all([
-      supabaseAdmin
+    let receiptQuery = supabaseAdmin
         .from("booking_receipts")
         .select(
           "id, amount, payer_type, method, reference, note, received_on, recorded_by_name, voided_at, void_reason",
         )
         .eq("booking_id", id)
-        .order("created_at", { ascending: false }),
+        .order("created_at", { ascending: false });
+    if (historyLimitedFrom) receiptQuery = receiptQuery.gte("created_at", financeHistoryStartIso());
+    const [rows, balance] = await Promise.all([
+      receiptQuery,
       supabaseAdmin.rpc("booking_outstanding", { p_booking_id: id }),
     ]);
     if (rows.error || balance.error) throw new Error(rows.error?.message ?? balance.error?.message);
-    return { receipts: rows.data ?? [], outstanding: Number(balance.data ?? 0) };
+    return { receipts: rows.data ?? [], outstanding: Number(balance.data ?? 0), historyLimitedFrom };
   });
 export const recordBookingReceipt = createServerFn({ method: "POST" })
   .inputValidator(

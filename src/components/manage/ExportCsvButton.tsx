@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SparkRing } from "@/components/site/SparkLoaders";
 import { canExportCsv, type CsvExportResult } from "@/lib/csv";
+import { FinanceHistoryNotice, useFinanceHistoryStart } from "@/components/manage/FinanceHistory";
 
 export type CsvDateRange = { from?: string; to?: string };
 
@@ -16,6 +17,7 @@ export type CsvDateRange = { from?: string; to?: string };
  */
 export function ExportCsvButton({ onExport, rowCount, disabled = false, dateRange = false }: { onExport: (range?: CsvDateRange) => Promise<CsvExportResult>; rowCount: number | undefined; disabled?: boolean; dateRange?: boolean }) {
   const [working, setWorking] = useState(false);
+  const historyStart = useFinanceHistoryStart();
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const run = async () => {
@@ -49,8 +51,9 @@ export function ExportCsvButton({ onExport, rowCount, disabled = false, dateRang
       <PopoverTrigger asChild><Button type="button" variant="outline" size="icon" disabled={disabled || empty} aria-label="Choose export date range"><CalendarDays className="size-4" /></Button></PopoverTrigger>
       <PopoverContent className="pointer-events-auto w-72 space-y-3 p-4" align="end">
         <p className="text-sm font-semibold">Export period</p>
-        <div className="grid grid-cols-2 gap-2"><label className="text-xs font-medium text-muted-foreground">From<Input type="date" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} /></label><label className="text-xs font-medium text-muted-foreground">To<Input type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} /></label></div>
+        <div className="grid grid-cols-2 gap-2"><label className="text-xs font-medium text-muted-foreground">From<Input type="date" value={from} min={historyStart ?? undefined} max={to || undefined} onChange={(event) => setFrom(event.target.value)} /></label><label className="text-xs font-medium text-muted-foreground">To<Input type="date" value={to} min={from || historyStart || undefined} onChange={(event) => setTo(event.target.value)} /></label></div>
         <div className="flex items-center justify-between"><Button type="button" size="sm" variant="ghost" onClick={() => { setFrom(""); setTo(""); }}><X className="size-4" /> All dates</Button><span className="text-xs text-muted-foreground">Optional</span></div>
+        <FinanceHistoryNotice from={historyStart} />
       </PopoverContent>
     </Popover>
     {exportButton}

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { FinanceHistoryNotice, useFinanceHistoryStart } from "@/components/manage/FinanceHistory";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { BarChart3, CalendarDays, Download, ReceiptText, RotateCcw } from "lucide-react";
@@ -88,6 +89,7 @@ function PaymentReportsPage() {
     finally { setExporting(null); }
   }
 
+  const historyStart = useFinanceHistoryStart();
   return <div className="space-y-7">
     <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
       <div><div className="flex items-center gap-2"><BarChart3 className="size-6 text-primary" /><h2 className="font-display text-2xl font-bold">Payment Reports</h2></div><p className="mt-1 text-sm text-muted-foreground">Actual counter-sale receipts with online payments reconciled separately.</p></div>
@@ -97,10 +99,11 @@ function PaymentReportsPage() {
     <section className="space-y-3 border-b border-border pb-6">
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex rounded-md border border-border p-1">{(["daily", "weekly", "monthly", "custom"] as Range[]).map((value) => <Button key={value} size="sm" variant={range === value ? "default" : "ghost"} onClick={() => selectRange(value)} className="capitalize">{value}</Button>)}</div>
-        {range === "custom" && <><label className="text-xs font-medium text-muted-foreground">From<Input type="date" value={from} max={to} onChange={(event) => { setFrom(event.target.value); setCounterPage(0); setOnlinePage(0); }} /></label><label className="text-xs font-medium text-muted-foreground">To<Input type="date" value={to} min={from} max={indianDate()} onChange={(event) => { setTo(event.target.value); setCounterPage(0); setOnlinePage(0); }} /></label></>}
-        <div className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarDays className="size-4" />{from} to {to}</div>
+        {range === "custom" && <><label className="text-xs font-medium text-muted-foreground">From<Input type="date" value={from} min={historyStart ?? undefined} max={to} onChange={(event) => { setFrom(event.target.value); setCounterPage(0); setOnlinePage(0); }} /></label><label className="text-xs font-medium text-muted-foreground">To<Input type="date" value={to} min={from} max={indianDate()} onChange={(event) => { setTo(event.target.value); setCounterPage(0); setOnlinePage(0); }} /></label></>}
+        <div className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarDays className="size-4" />{data?.from ?? from} to {data?.to ?? to}</div>
         <Button size="icon" variant="ghost" aria-label="Refresh report" title="Refresh report" onClick={() => void refetch()}><RotateCcw className={`size-4 ${isFetching ? "motion-safe-spin" : ""}`} /></Button>
       </div>
+      <FinanceHistoryNotice from={data?.historyLimitedFrom ?? historyStart} />
       {!validRange && <p className="text-sm text-destructive">The From date must be before the To date.</p>}
     </section>
 

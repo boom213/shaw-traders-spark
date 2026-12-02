@@ -3069,6 +3069,14 @@ export type Database = {
         Args: { p_registration: string }
         Returns: number
       }
+      can_read_finance_row: {
+        Args: {
+          _min?: Database["public"]["Enums"]["staff_role"]
+          _row_date: string
+          _user_id: string
+        }
+        Returns: boolean
+      }
       cancel_counter_sale: {
         Args: {
           p_actor_id: string

@@ -568,6 +568,13 @@
       "when": 1796152773418,
       "tag": "0080_trusted_server_trade_field_edits",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1796191362111,
+      "tag": "0081_finance_history_window",
+      "breakpoints": true
     }
   ]
 }
