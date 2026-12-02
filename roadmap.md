@@ -1,4 +1,6 @@
 # Current task
+- [x] Lock down order GST adjustments, cap settings at 40%, and verify permissions and past-misuse checks without changing order data (public RPC denied; 253 safe tests pass).
+- [ ] Verify new pending-order checkout end-to-end against an isolated test database; live integration tests alter orders/settings and cannot honor this request's no-data-change constraint.
 - [x] Show category names in Hindi/Bengali from the database, editable in Categories.
 - [x] Hide the duplicate visor and projector-light products (not deleted).
 - [x] Wipe all sales test data and delete the duplicate visor (owner confirmed).

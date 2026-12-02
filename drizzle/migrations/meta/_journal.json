@@ -575,6 +575,13 @@
       "when": 1796191362111,
       "tag": "0081_finance_history_window",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1796202394194,
+      "tag": "0082_lock_set_order_gst",
+      "breakpoints": true
     }
   ]
 }
