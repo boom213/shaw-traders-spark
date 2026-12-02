@@ -33,13 +33,19 @@ import { counterSaleSearchFilters } from "../src/lib/counter-sales.functions";
 
 describe("counterSaleSearchFilters", () => {
   const iso = "2026-11-03T18:30:00.000Z";
-  it("gives super admin plain in filters", () => {
-    expect(counterSaleSearchFilters(["o1"], ["p1", "p2"], null)).toEqual(["order_id.in.(o1)", "profile_id.in.(p1,p2)"]);
+  it("gives super admin plain in filters for exact, partial and profile matches", () => {
+    expect(counterSaleSearchFilters(["o1"], ["o2"], ["p1", "p2"], null)).toEqual(["order_id.in.(o1)", "order_id.in.(o2)", "profile_id.in.(p1,p2)"]);
   });
-  it("keeps invoice-number matches undated for limited roles", () => {
-    expect(counterSaleSearchFilters(["o1", "o2"], [], iso)).toEqual(["order_id.in.(o1,o2)"]);
+  it("keeps an exact invoice-number match undated for limited roles", () => {
+    expect(counterSaleSearchFilters(["o1"], [], [], iso)).toEqual(["order_id.in.(o1)"]);
   });
   it("limits customer matches to the window for limited roles", () => {
-    expect(counterSaleSearchFilters([], ["p1"], iso)).toEqual([`and(profile_id.in.(p1),created_at.gte.${iso})`]);
+    expect(counterSaleSearchFilters([], [], ["p1"], iso)).toEqual([`and(profile_id.in.(p1),created_at.gte.${iso})`]);
+  });
+  it("limits partial invoice matches to the window for limited roles", () => {
+    expect(counterSaleSearchFilters([], ["o1", "o2"], [], iso)).toEqual([`and(order_id.in.(o1,o2),created_at.gte.${iso})`]);
+  });
+  it("combines an undated exact match with dated partial matches for limited roles", () => {
+    expect(counterSaleSearchFilters(["o1"], ["o2"], [], iso)).toEqual(["order_id.in.(o1)", `and(order_id.in.(o2),created_at.gte.${iso})`]);
   });
 });
