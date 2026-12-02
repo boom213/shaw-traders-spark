@@ -16,6 +16,7 @@ import { SocialProofSection } from "@/components/home/SocialProofSection";
 import { BrochureDownloadDialog } from "@/components/site/BrochureDownloadDialog";
 import { homeQuery } from "@/lib/queries";
 import { shopSettingsQuery } from "@/lib/shop-settings";
+import { scootersPublic } from "@/lib/vehicles";
 import storefrontHero from "@/assets/hero-storefront-reference.jpg";
 
 export const Route = createFileRoute("/")({
@@ -209,7 +210,7 @@ function Home() {
 
       <BrandsSection />
 
-      {settings.showShowroomSection && (
+      {settings.showShowroomSection && scootersPublic(settings) && (
         <LazySection minHeight="24rem">
           <ScooterSection />
         </LazySection>

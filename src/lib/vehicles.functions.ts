@@ -1,6 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { VEHICLE_SELECT, mapVehicle } from "@/lib/vehicle-map";
-import type { VehicleModel } from "@/lib/vehicles";
+import { SCOOTERS_UNAVAILABLE_MESSAGE, type VehicleModel } from "@/lib/vehicles";
+
+async function publicScootersEnabled(): Promise<boolean> {
+  const { scootersLiveServer } = await import("@/lib/shop-settings.server");
+  return await scootersLiveServer();
+}
 
 const text = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
 const phone10 = (v: unknown) => String(v ?? "").replace(/\D/g, "").slice(-10);
@@ -20,6 +25,7 @@ function todayInKolkata(date = new Date()) {
 
 /** Every scooter model on sale, newest first. */
 export const listVehicles = createServerFn({ method: "GET" }).handler(async (): Promise<VehicleModel[]> => {
+  if (!(await publicScootersEnabled())) return [];
   const { publicClient } = await import("@/lib/supabase-public.server");
   const { data } = await publicClient()
     .from("products")
@@ -35,6 +41,7 @@ export const listVehicles = createServerFn({ method: "GET" }).handler(async (): 
 export const getVehicle = createServerFn({ method: "GET" })
   .inputValidator((data: { slug: string }) => ({ slug: text(data?.slug, 160) }))
   .handler(async ({ data }): Promise<{ vehicle: VehicleModel; others: VehicleModel[] } | null> => {
+    if (!(await publicScootersEnabled())) return null;
     const { publicClient } = await import("@/lib/supabase-public.server");
     const sb = publicClient();
     const { data: row } = await sb
@@ -63,7 +70,7 @@ export const compareVehicles = createServerFn({ method: "POST" })
     slugs: (Array.isArray(data?.slugs) ? data.slugs : []).map((s) => text(s, 160)).filter(Boolean).slice(0, 4),
   }))
   .handler(async ({ data }): Promise<VehicleModel[]> => {
-    if (data.slugs.length === 0) return [];
+    if (!(await publicScootersEnabled()) || data.slugs.length === 0) return [];
     const { publicClient } = await import("@/lib/supabase-public.server");
     const { data: rows } = await publicClient()
       .from("products")
@@ -98,6 +105,7 @@ export const requestTestRide = createServerFn({ method: "POST" })
     note: text(data?.note, 400),
   }))
   .handler(async ({ data }): Promise<{ ok: boolean; error?: string }> => {
+    if (!(await publicScootersEnabled())) return { ok: false, error: SCOOTERS_UNAVAILABLE_MESSAGE };
     if (!data.name || data.phone.length !== 10) return { ok: false, error: "Please give your name and a 10-digit mobile number." };
     if (data.alternatePhone && !/^[6-9]\d{9}$/.test(data.alternatePhone)) return { ok: false, error: "Enter a valid 10-digit alternate mobile number." };
     if (data.date && data.date < todayInKolkata()) return { ok: false, error: "Please choose today or a future date." };
@@ -131,6 +139,7 @@ export const requestFinance = createServerFn({ method: "POST" })
     employment: text(data?.employment, 60),
   }))
   .handler(async ({ data }): Promise<{ ok: boolean; error?: string }> => {
+    if (!(await publicScootersEnabled())) return { ok: false, error: SCOOTERS_UNAVAILABLE_MESSAGE };
     if (!data.name || data.phone.length !== 10) return { ok: false, error: "Please give your name and a 10-digit mobile number." };
     if (data.alternatePhone && !/^[6-9]\d{9}$/.test(data.alternatePhone)) return { ok: false, error: "Enter a valid 10-digit alternate mobile number." };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -165,6 +174,7 @@ export const requestExchange = createServerFn({ method: "POST" })
     photoUrl: text(data?.photoUrl, 400),
   }))
   .handler(async ({ data }): Promise<{ ok: boolean; error?: string }> => {
+    if (!(await publicScootersEnabled())) return { ok: false, error: SCOOTERS_UNAVAILABLE_MESSAGE };
     if (!data.name || data.phone.length !== 10) return { ok: false, error: "Please give your name and a 10-digit mobile number." };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const productId = await productIdForSlug(data.slug);

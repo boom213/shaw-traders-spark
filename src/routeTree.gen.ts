@@ -20,6 +20,7 @@ import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as FindPartsRouteImport } from './routes/find-parts'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as ManageRouteImport } from './routes/manage'
 import { Route as ManageLoginRouteImport } from './routes/manage-login'
 import { Route as OffersRouteImport } from './routes/offers'
@@ -136,6 +137,11 @@ const FindPartsRoute = FindPartsRouteImport.update({
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
+  id: '/llms.txt',
+  path: '/llms.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ManageRoute = ManageRouteImport.update({
@@ -464,6 +470,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/find-parts': typeof FindPartsRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/manage': typeof ManageRouteWithChildren
   '/manage-login': typeof ManageLoginRoute
   '/offers': typeof OffersRoute
@@ -539,6 +546,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/find-parts': typeof FindPartsRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/manage-login': typeof ManageLoginRoute
   '/offers': typeof OffersRoute
   '/privacy': typeof PrivacyRoute
@@ -611,6 +619,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/find-parts': typeof FindPartsRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/manage': typeof ManageRouteWithChildren
   '/manage-login': typeof ManageLoginRoute
   '/offers': typeof OffersRoute
@@ -688,6 +697,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/find-parts'
     | '/forgot-password'
+    | '/llms.txt'
     | '/manage'
     | '/manage-login'
     | '/offers'
@@ -763,6 +773,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/find-parts'
     | '/forgot-password'
+    | '/llms.txt'
     | '/manage-login'
     | '/offers'
     | '/privacy'
@@ -834,6 +845,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/find-parts'
     | '/forgot-password'
+    | '/llms.txt'
     | '/manage'
     | '/manage-login'
     | '/offers'
@@ -910,6 +922,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   FindPartsRoute: typeof FindPartsRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  LlmsDottxtRoute: typeof LlmsDottxtRoute
   ManageRoute: typeof ManageRouteWithChildren
   ManageLoginRoute: typeof ManageLoginRoute
   OffersRoute: typeof OffersRoute
@@ -1017,6 +1030,13 @@ declare module '@tanstack/react-router' {
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llms.txt': {
+      id: '/llms.txt'
+      path: '/llms.txt'
+      fullPath: '/llms.txt'
+      preLoaderRoute: typeof LlmsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/manage': {
@@ -1573,6 +1593,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   FindPartsRoute: FindPartsRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  LlmsDottxtRoute: LlmsDottxtRoute,
   ManageRoute: ManageRouteWithChildren,
   ManageLoginRoute: ManageLoginRoute,
   OffersRoute: OffersRoute,

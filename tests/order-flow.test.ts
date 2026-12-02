@@ -18,13 +18,14 @@ let settingsBackup: Record<string, unknown> | null = null;
 const address = { name: "Test Buyer", phone: "9999999999", line1: "1 Test Road", city: "Bud Bud", pincode: "713403" };
 
 async function makeProduct(price: number, stock: number, rules: { minOrderQty?: number; orderMultiple?: number } = {}) {
+  const unique = Math.random().toString(36).slice(2, 8);
   const { data, error } = await sb
     .from("products")
     .insert({
       category_id: categoryId,
-      sku: `${TAG}-${Math.random().toString(36).slice(2, 8)}`.toUpperCase(),
-      slug: `${TAG}-${Math.random().toString(36).slice(2, 8)}`,
-      name: `Test part ${TAG}`,
+      sku: `${TAG}-${unique}`.toUpperCase(),
+      slug: `${TAG}-${unique}`,
+      name: `Test part ${TAG}-${unique}`,
       price,
       stock,
       is_active: true,

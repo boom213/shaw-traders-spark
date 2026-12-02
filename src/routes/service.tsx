@@ -10,9 +10,12 @@ import { BUSINESS, breadcrumbLd, canonical, formatINR } from "@/lib/catalog";
 import { requestService, serviceHistory, type ServiceHistoryView } from "@/lib/vehicles.functions";
 import { TEST_RIDE_SLOTS } from "@/lib/vehicles";
 import { errorCount, focusFirstInvalid, validateNameAndPhones, validationSummary } from "@/lib/form-validation";
+import { shopSettingsQuery } from "@/lib/shop-settings";
+import { scootersPublic } from "@/lib/vehicles";
 
 export const Route = createFileRoute("/service")({
-  head: () => ({
+  loader: ({ context }) => context.queryClient.ensureQueryData(shopSettingsQuery()),
+  head: ({ loaderData }) => ({
     meta: [
       { title: "Scooter Service & History" },
       { name: "description", content: "Book a service slot for your electric scooter at Shaw Traders EV and see your past services, warranty start and what is due next." },
@@ -25,7 +28,7 @@ export const Route = createFileRoute("/service")({
     links: [{ rel: "canonical", href: canonical("/service") }],
     scripts: [
       breadcrumbLd([
-        { name: "Electric Scooters", path: "/scooters" },
+        ...(scootersPublic(loaderData) ? [{ name: "Electric Scooters", path: "/scooters" }] : []),
         { name: "Scooter Service", path: "/service" },
       ]),
     ],

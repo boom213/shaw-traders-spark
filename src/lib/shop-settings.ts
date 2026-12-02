@@ -6,6 +6,7 @@ export type ShopSettings = {
   orderingMode: OrderingMode;
   browseBanner: string | null;
   showShowroomSection: boolean;
+  scootersLive: boolean;
   gstEnabled: boolean;
   gstRate: number;
   pricesIncludeGst: boolean;
@@ -30,6 +31,7 @@ export const DEFAULT_SETTINGS: ShopSettings = {
   orderingMode: "full",
   browseBanner: null,
   showShowroomSection: true,
+  scootersLive: false,
   gstEnabled: true,
   gstRate: 18,
   pricesIncludeGst: true,
@@ -76,6 +78,7 @@ export const shopSettingsQuery = () =>
         orderingMode: isOrderingMode(data.ordering_mode) ? data.ordering_mode : "full",
         browseBanner: data.browse_banner,
         showShowroomSection: data.show_showroom_section !== false,
+        scootersLive: data.scooters_live === true,
         gstEnabled: Boolean(data.gst_enabled),
         gstRate: Number(data.gst_rate ?? 0),
         pricesIncludeGst: Boolean(data.prices_include_gst),

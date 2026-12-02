@@ -7,6 +7,10 @@ const products = [
   { slug: "loose-bolt", updated_at: "2026-11-01T00:00:00Z", categories: null },
 ];
 
+vi.mock("@/lib/shop-settings.server", () => ({
+  scootersLiveServer: async () => true,
+}));
+
 /** Fake public client: categories and visible parts. */
 vi.mock("@/lib/supabase-public.server", () => ({
   publicClient: () => ({

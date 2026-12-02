@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
-import { productHeading } from "@/lib/seo";
+import { productHeading, productOfferDeliveryAndReturns } from "@/lib/seo";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { BellRing, CheckCircle2, MessageCircle, Minus, Package, Plus, ShieldCheck, Star, Truck, ZoomIn } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -87,6 +87,7 @@ export const Route = createFileRoute("/product/$slug")({
               price: String(loaderData.price),
               availability: (loaderData.stock ?? 0) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
               seller: { "@type": "Organization", name: BUSINESS.name },
+              ...productOfferDeliveryAndReturns(),
             },
           }
         : {}),

@@ -1,4 +1,8 @@
 # Current task
+- [x] Add the Owner-controlled scooters-live switch, hide scooters everywhere public while off, and keep staff booking tools working.
+- [x] Exclude sample scooters from search and AI discovery; add factual product shipping/returns structured data.
+- [x] Make order tracking noindex and publish an edge-cached, scooter-aware llms.txt.
+- [x] Verify 340 tests, typecheck, build, public switch-off behavior, staff catalogue/bookings, retail account menu, and an existing booking-token link; Google Rich Results requires the next publish.
 - [x] Lock down order GST adjustments, cap settings at 40%, and verify permissions and past-misuse checks without changing order data (public RPC denied; 253 safe tests pass).
 - [ ] Verify new pending-order checkout end-to-end against an isolated test database; live integration tests alter orders/settings and cannot honor this request's no-data-change constraint.
 - [x] Show category names in Hindi/Bengali from the database, editable in Categories.

@@ -14,16 +14,21 @@ import { getVehicle, requestFinance, requestTestRide } from "@/lib/vehicles.func
 import { bookingPaymentState, startBooking, verifyBookingPayment } from "@/lib/booking.functions";
 import { payWithRazorpay } from "@/lib/razorpay-client";
 import { usePaymentConfirmation } from "@/hooks/usePaymentConfirmation";
-import { SPEC_ROWS, TEST_RIDE_SLOTS, emi, priceLines } from "@/lib/vehicles";
+import { SPEC_ROWS, TEST_RIDE_SLOTS, emi, isSampleVehicle, priceLines, scootersPublic } from "@/lib/vehicles";
+import { shopSettingsQuery } from "@/lib/shop-settings";
+import { ScootersComingSoon } from "@/components/site/ScootersComingSoon";
 
 export const Route = createFileRoute("/scooters/$slug")({
-  loader: async ({ params }) => {
-    const found = await getVehicle({ data: { slug: params.slug } });
-    if (!found) throw notFound();
-    return found;
+  loader: async ({ context, params }) => {
+    const settings = await context.queryClient.ensureQueryData(shopSettingsQuery());
+    const found = scootersPublic(settings) ? await getVehicle({ data: { slug: params.slug } }) : null;
+    if (scootersPublic(settings) && !found) throw notFound();
+    return { settings, vehicle: found?.vehicle ?? null, others: found?.others ?? [] };
   },
   head: ({ params, loaderData }) => {
     const v = loaderData?.vehicle;
+    const unavailable = !scootersPublic(loaderData?.settings);
+    const sample = isSampleVehicle(params.slug);
     const url = canonical(`/scooters/${params.slug}`);
     const title = v ? `${v.name} — Price, Range & Booking` : "Electric Scooter";
     const description = v
@@ -40,23 +45,26 @@ export const Route = createFileRoute("/scooters/$slug")({
         { property: "og:type", content: "product" },
         { property: "og:url", content: url },
         { name: "twitter:card", content: "summary_large_image" },
+        ...(unavailable || sample ? [{ name: "robots", content: "noindex, nofollow" }] : []),
       ],
       links: [{ rel: "canonical", href: url }],
-      scripts: v
+      scripts: v && !unavailable
         ? [
-            {
-              type: "application/ld+json",
-              children: JSON.stringify({
-                "@context": "https://schema.org",
-                "@type": "Product",
-                name: v.name,
-                brand: v.brand ?? BUSINESS.name,
-                description: v.description ?? description,
-                ...(v.price.onRoad > 0
-                  ? { offers: { "@type": "Offer", price: v.price.onRoad, priceCurrency: "INR", availability: "https://schema.org/InStock", url } }
-                  : {}),
-              }),
-            },
+            ...(!sample
+              ? [{
+                  type: "application/ld+json",
+                  children: JSON.stringify({
+                    "@context": "https://schema.org",
+                    "@type": "Product",
+                    name: v.name,
+                    brand: v.brand ?? BUSINESS.name,
+                    description: v.description ?? description,
+                    ...(v.price.onRoad > 0
+                      ? { offers: { "@type": "Offer", price: v.price.onRoad, priceCurrency: "INR", availability: "https://schema.org/InStock", url } }
+                      : {}),
+                  }),
+                }]
+              : []),
             {
               type: "application/ld+json",
               children: JSON.stringify({
@@ -337,8 +345,9 @@ function ExchangeForm() {
 }
 
 function ScooterPage() {
-  const { vehicle, others } = Route.useLoaderData();
+  const { vehicle, others, settings } = Route.useLoaderData();
   const [active, setActive] = useState(0);
+  if (!scootersPublic(settings) || !vehicle) return <ScootersComingSoon />;
   const lines = priceLines(vehicle.price, vehicle.specs.registrationRequired);
   const specRows = SPEC_ROWS.filter((r) => Boolean(vehicle.specs[r.key]));
 

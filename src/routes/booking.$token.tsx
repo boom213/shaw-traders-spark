@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { SectionHeading } from "@/components/site/Empty";
 import { Button } from "@/components/ui/button";
 import { BUSINESS, formatINR, whatsappLink } from "@/lib/catalog";
 import { bookingByToken } from "@/lib/booking.functions";
-import { BOOKING_FLOW, bookingStatusLabel } from "@/lib/vehicles";
+import { BOOKING_FLOW, bookingStatusLabel, scootersPublic } from "@/lib/vehicles";
+import { shopSettingsQuery } from "@/lib/shop-settings";
 
 export const Route = createFileRoute("/booking/$token")({
   loader: async ({ params }) => await bookingByToken({ data: { token: params.token } }),
@@ -23,6 +25,7 @@ export const Route = createFileRoute("/booking/$token")({
 
 function BookingPage() {
   const booking = Route.useLoaderData();
+  const { data: settings } = useQuery(shopSettingsQuery());
 
   if (!booking) {
     return (
@@ -93,9 +96,11 @@ function BookingPage() {
             Ask about this booking
           </a>
         </Button>
-        <Button variant="outline" asChild>
-          <Link to="/scooters/$slug" params={{ slug: booking.modelSlug }}>View the model</Link>
-        </Button>
+        {scootersPublic(settings) && (
+          <Button variant="outline" asChild>
+            <Link to="/scooters/$slug" params={{ slug: booking.modelSlug }}>View the model</Link>
+          </Button>
+        )}
       </div>
     </div>
   );

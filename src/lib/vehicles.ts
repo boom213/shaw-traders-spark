@@ -111,6 +111,18 @@ export const bookingStatusLabel = (s: string) =>
 
 export const TEST_RIDE_SLOTS = ["10:00 – 12:00", "12:00 – 14:00", "14:00 – 16:00", "16:00 – 18:00", "18:00 – 20:00"];
 
+/** The complete public scooter storefront is opt-in and fails closed. */
+export function scootersPublic(settings: { scootersLive?: boolean | null } | null | undefined): boolean {
+  return settings?.scootersLive === true;
+}
+
+/** Sample models remain testable by staff but are never search or AI discovery sources. */
+export function isSampleVehicle(slug: string): boolean {
+  return slug.trim().toLowerCase().startsWith("sample-");
+}
+
+export const SCOOTERS_UNAVAILABLE_MESSAGE = "Electric scooters are not available online yet. Please call us for details.";
+
 /** Equated monthly instalment for a simple reducing-balance loan. */
 export function emi(principal: number, annualRatePct: number, months: number): number {
   if (principal <= 0 || months <= 0) return 0;

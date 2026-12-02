@@ -1,10 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { productSaveError } from "@/lib/product-duplicates";
-import { mapPrice, mapSpecs } from "@/lib/vehicle-map";
+import { VEHICLE_SELECT, mapPrice, mapSpecs, mapVehicle } from "@/lib/vehicle-map";
 import { roleAtLeast } from "@/lib/staff-permissions";
 import { catalogueSaleLines, type SaleLine } from "@/lib/showroom";
-import { listVehicles } from "@/lib/vehicles.functions";
-import type { VehiclePrice, VehicleSpecs } from "@/lib/vehicles";
+import type { VehicleModel, VehiclePrice, VehicleSpecs } from "@/lib/vehicles";
 import type { Json } from "@/integrations/supabase/types";
 
 const text = (v: unknown, max: number) =>
@@ -38,6 +37,24 @@ export type AdminVehicleRow = {
   specs: VehicleSpecs;
   price: VehiclePrice;
 };
+
+/** Visible models for staff showroom sales, independent of public scooter visibility. */
+export const listShowroomVehicles = createServerFn({ method: "POST" }).handler(
+  async (): Promise<VehicleModel[]> => {
+    const { requireStaff } = await import("@/lib/staff.server");
+    await requireStaff({ capability: "operations" });
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("products")
+      .select(VEHICLE_SELECT)
+      .eq("product_kind", "vehicle")
+      .eq("status", "visible")
+      .order("created_at", { ascending: false })
+      .limit(60);
+    if (error) throw new Error("Could not load showroom vehicles");
+    return (data ?? []).map((row) => mapVehicle(row as Record<string, unknown>));
+  },
+);
 
 /** Every scooter model the shop lists, including drafts and hidden ones. */
 export const listVehiclesAdmin = createServerFn({ method: "POST" }).handler(
@@ -821,7 +838,15 @@ export const createShowroomSale = createServerFn({ method: "POST" })
     if (!Number.isFinite(data.discount) || data.discount < 0)
       return { ok: false as const, error: "Invalid discount." };
     if (!roleAtLeast(staff.role, "manager")) {
-      const model = (await listVehicles()).find((v) => v.id === data.productId);
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: modelRow } = await supabaseAdmin
+        .from("products")
+        .select(VEHICLE_SELECT)
+        .eq("id", data.productId)
+        .eq("product_kind", "vehicle")
+        .eq("status", "visible")
+        .maybeSingle();
+      const model = modelRow ? mapVehicle(modelRow as Record<string, unknown>) : null;
       if (
         !model ||
         JSON.stringify(data.lines) !== JSON.stringify(catalogueSaleLines(model)) ||

@@ -46,6 +46,8 @@ import { useTradeAccount } from "@/hooks/useTrade";
 import { supabase } from "@/integrations/supabase/client";
 import { staffSession } from "@/lib/staff.functions";
 import { can, ROLE_LABEL, type StaffCapability, type StaffRole } from "@/lib/staff-permissions";
+import { shopSettingsQuery } from "@/lib/shop-settings";
+import { scootersPublic } from "@/lib/vehicles";
 
 const STAFF_LINKS = [
   { to: "/manage", label: "Overview", icon: LayoutDashboard, capability: "operations" },
@@ -84,6 +86,7 @@ export function AccountMenu({ variant = "header" }: { variant?: "header" | "tab"
   const tabLabel = user ? first || t("account.tab") : t("account.tab");
   const pending = !isTrade && account?.application != null;
   const { data: staff } = useQuery({ queryKey: ["account-staff-session", user?.id], queryFn: () => staffSession(), enabled: Boolean(user), retry: false });
+  const { data: settings } = useQuery(shopSettingsQuery());
   const staffRole = staff?.signedIn ? (staff.role as StaffRole) : null;
   const staffLinks = staffRole ? STAFF_LINKS.filter((item) => can(staffRole, item.capability)) : [];
 
@@ -152,7 +155,7 @@ export function AccountMenu({ variant = "header" }: { variant?: "header" | "tab"
               <DropdownMenuLabel className="pb-1 text-[11px] font-semibold uppercase text-muted-foreground">{t("account.shopping")}</DropdownMenuLabel>
               <DropdownMenuItem asChild><Link to="/shop"><ShoppingBag className="size-4" /> {t("account.allProducts")}</Link></DropdownMenuItem>
               <DropdownMenuItem asChild><Link to="/brand"><Tags className="size-4" /> {t("account.evBrands")}</Link></DropdownMenuItem>
-              <DropdownMenuItem asChild><Link to="/scooters"><Bike className="size-4" /> {t("account.scooters")}</Link></DropdownMenuItem>
+              {scootersPublic(settings) && <DropdownMenuItem asChild><Link to="/scooters"><Bike className="size-4" /> {t("account.scooters")}</Link></DropdownMenuItem>}
               <DropdownMenuItem asChild><Link to="/cart"><ShoppingCart className="size-4" /> {t("account.myCart")}</Link></DropdownMenuItem>
               <DropdownMenuItem asChild><Link to="/offers"><BadgePercent className="size-4" /> {t("nav.offers")}</Link></DropdownMenuItem>
             </>}

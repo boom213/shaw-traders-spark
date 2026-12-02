@@ -7,10 +7,17 @@ import { BUSINESS, canonical, formatINR, whatsappLink } from "@/lib/catalog";
 import { listVehicles } from "@/lib/vehicles.functions";
 import { SPEC_ROWS, type VehicleModel } from "@/lib/vehicles";
 import { productThumbnailUrl } from "@/lib/product-photo";
+import { shopSettingsQuery } from "@/lib/shop-settings";
+import { scootersPublic } from "@/lib/vehicles";
+import { ScootersComingSoon } from "@/components/site/ScootersComingSoon";
 
 export const Route = createFileRoute("/scooters/")({
-  loader: async () => await listVehicles(),
-  head: () => ({
+  loader: async ({ context }) => {
+    const settings = await context.queryClient.ensureQueryData(shopSettingsQuery());
+    const models = scootersPublic(settings) ? await listVehicles() : [];
+    return { settings, models };
+  },
+  head: ({ loaderData }) => ({
     meta: [
       { title: "Electric Scooters On Sale" },
       {
@@ -23,6 +30,7 @@ export const Route = createFileRoute("/scooters/")({
       { property: "og:type", content: "website" },
       { property: "og:url", content: canonical("/scooters") },
       { name: "twitter:card", content: "summary_large_image" },
+      ...(!scootersPublic(loaderData?.settings) ? [{ name: "robots", content: "noindex, nofollow" }] : []),
     ],
     links: [{ rel: "canonical", href: canonical("/scooters") }],
   }),
@@ -73,9 +81,11 @@ function ModelCard({ v, picked, onPick }: { v: VehicleModel; picked: boolean; on
 }
 
 function ScooterList() {
-  const models = Route.useLoaderData();
+  const { models, settings } = Route.useLoaderData();
   const [picked, setPicked] = useState<string[]>([]);
   const chosen = models.filter((m) => picked.includes(m.slug));
+
+  if (!scootersPublic(settings)) return <ScootersComingSoon />;
 
   const toggle = (slug: string) =>
     setPicked((prev) => (prev.includes(slug) ? prev.filter((s) => s !== slug) : prev.length >= 3 ? prev : [...prev, slug]));

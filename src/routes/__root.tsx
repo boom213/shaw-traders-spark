@@ -24,6 +24,7 @@ import { setupErrorReporting } from "@/lib/error-reporting";
 import { categoriesQuery } from "@/lib/queries";
 import { BUSINESS } from "@/lib/catalog";
 import { shopSettingsQuery } from "@/lib/shop-settings";
+import { scootersPublic } from "@/lib/vehicles";
 
 /** Primary sections, emitted as SiteNavigationElement JSON-LD for sitelinks. */
 const SITE_SECTIONS = [
@@ -62,11 +63,14 @@ function NotFoundComponent() {
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   // Prefetched on the server so the header category nav and footer Shop column
   // are present in the crawled HTML rather than filled in after hydration.
-  loader: ({ context }) => Promise.all([
-    context.queryClient.ensureQueryData(categoriesQuery()),
-    context.queryClient.ensureQueryData(shopSettingsQuery()),
-  ]),
-  head: () => ({
+  loader: async ({ context }) => {
+    const [, settings] = await Promise.all([
+      context.queryClient.ensureQueryData(categoriesQuery()),
+      context.queryClient.ensureQueryData(shopSettingsQuery()),
+    ]);
+    return { settings };
+  },
+  head: ({ loaderData }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -147,7 +151,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         type: "application/ld+json",
         children: JSON.stringify(
-          SITE_SECTIONS.map((s) => ({
+          SITE_SECTIONS.filter((s) => s.path !== "/scooters" || scootersPublic(loaderData?.settings)).map((s) => ({
             "@context": "https://schema.org",
             "@type": "SiteNavigationElement",
             name: s.name,

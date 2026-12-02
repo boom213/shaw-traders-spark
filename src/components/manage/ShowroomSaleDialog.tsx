@@ -10,10 +10,10 @@ import {
   DialogDescription,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { listVehicles } from "@/lib/vehicles.functions";
 import {
   createShowroomSale,
   adjustBookingAgreedPrice,
+  listShowroomVehicles,
   type BookingRow,
 } from "@/lib/vehicles-admin.functions";
 import { catalogueSaleLines, SALE_LINE_KINDS, saleTotal, type SaleLine } from "@/lib/showroom";
@@ -76,7 +76,7 @@ function SaleForm({
   const qc = useQueryClient();
   const { data: models, error: modelError } = useQuery({
     queryKey: ["showroom-models"],
-    queryFn: () => listVehicles(),
+    queryFn: () => listShowroomVehicles(),
     enabled: !booking,
   });
   const [customer, setCustomer] = useState({

@@ -115,11 +115,15 @@ function GeneralSettings() {
       </section>
 
       <section className="grid gap-3 rounded-2xl border border-border bg-card p-5">
-        <h2 className="font-display text-base font-bold">Homepage sections</h2>
+        <h2 className="font-display text-base font-bold">Website sections</h2>
         <Row label="Show electric scooters at our showroom">
           <Switch checked={form.showShowroomSection} onCheckedChange={(v) => set("showShowroomSection", v)} />
         </Row>
         <p className="text-xs text-muted-foreground">Switch this off to hide the complete showroom scooter section from the homepage.</p>
+        <Row label="Show scooters on the website">
+          <Switch checked={form.scootersLive} onCheckedChange={(v) => set("scootersLive", v)} />
+        </Row>
+        <p className="text-xs text-muted-foreground">When off, scooter pages, links, search listings and new public bookings are hidden. Staff tools and existing booking links keep working.</p>
       </section>
 
       <section className="rounded-2xl border border-border bg-card p-5">

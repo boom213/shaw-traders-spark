@@ -582,6 +582,13 @@
       "when": 1796202394194,
       "tag": "0082_lock_set_order_gst",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1796222129589,
+      "tag": "0083_add_scooters_live_setting",
+      "breakpoints": true
     }
   ]
 }

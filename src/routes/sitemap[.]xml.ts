@@ -1,29 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BUSINESS } from "@/lib/catalog";
-import { listedCategorySlugs } from "@/lib/seo";
+import { listedCategorySlugs, staticSitemapPages } from "@/lib/seo";
+import { isSampleVehicle } from "@/lib/vehicles";
 
 const BASE = BUSINESS.site;
-
-const STATIC_PAGES: { path: string; priority: string; changefreq: string }[] = [
-  { path: "/", priority: "1.0", changefreq: "daily" },
-  { path: "/shop", priority: "0.9", changefreq: "daily" },
-  { path: "/scooters", priority: "0.9", changefreq: "daily" },
-  { path: "/service", priority: "0.5", changefreq: "monthly" },
-  { path: "/categories", priority: "0.8", changefreq: "weekly" },
-  { path: "/offers", priority: "0.7", changefreq: "weekly" },
-  { path: "/bulk", priority: "0.6", changefreq: "monthly" },
-  { path: "/about", priority: "0.5", changefreq: "monthly" },
-  { path: "/brand", priority: "0.6", changefreq: "monthly" },
-  { path: "/contact", priority: "0.6", changefreq: "monthly" },
-  { path: "/trade", priority: "0.6", changefreq: "monthly" },
-  { path: "/track", priority: "0.4", changefreq: "monthly" },
-  { path: "/returns", priority: "0.4", changefreq: "yearly" },
-  { path: "/shipping", priority: "0.4", changefreq: "yearly" },
-  { path: "/warranty", priority: "0.4", changefreq: "yearly" },
-  { path: "/privacy", priority: "0.3", changefreq: "yearly" },
-  { path: "/terms", priority: "0.3", changefreq: "yearly" },
-];
-
 const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 function urlEntry(path: string, opts: { lastmod?: string | null; priority?: string; changefreq?: string } = {}) {
@@ -41,21 +21,24 @@ function urlEntry(path: string, opts: { lastmod?: string | null; priority?: stri
 
 /**
  * Sitemap built from the live catalogue: every active, listed product and
- * category, plus the static pages. Paginated so the full catalogue is
- * covered, not just the first page of rows.
+ * category, plus public static pages. Scooters and samples follow the Owner's
+ * discovery rules. Product timestamps come from each row's own updated_at.
  */
 export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
       GET: async () => {
-        const { publicClient } = await import("@/lib/supabase-public.server");
-        const sb = publicClient();
-
-        const entries: string[] = STATIC_PAGES.map((p) =>
-          urlEntry(p.path, { priority: p.priority, changefreq: p.changefreq }),
-        );
-
         try {
+          const [{ publicClient }, { scootersLiveServer }] = await Promise.all([
+            import("@/lib/supabase-public.server"),
+            import("@/lib/shop-settings.server"),
+          ]);
+          const scootersLive = await scootersLiveServer();
+          const sb = publicClient();
+          const entries: string[] = staticSitemapPages(scootersLive).map((p) =>
+            urlEntry(p.path, { priority: p.priority, changefreq: p.changefreq }),
+          );
+
           const { data: categories, error: catError } = await sb.from("categories").select("slug").order("slug");
           if (catError) throw new Error(catError.message);
           const categoryEntries = entries.length;
@@ -88,28 +71,31 @@ export const Route = createFileRoute("/sitemap.xml")({
               .map((c) => urlEntry(`/category/${c.slug}`, { priority: "0.8", changefreq: "daily" })),
           );
 
-          const { data: vehicles, error: vErr } = await sb
-            .from("products")
-            .select("slug, updated_at")
-            .eq("status", "visible")
-            .eq("product_kind", "vehicle")
-            .order("slug");
-          if (vErr) throw new Error(vErr.message);
-          for (const v of vehicles ?? []) {
-            entries.push(urlEntry(`/scooters/${v.slug}`, { lastmod: v.updated_at, priority: "0.8", changefreq: "weekly" }));
+          if (scootersLive) {
+            const { data: vehicles, error: vErr } = await sb
+              .from("products")
+              .select("slug, updated_at")
+              .eq("status", "visible")
+              .eq("product_kind", "vehicle")
+              .order("slug");
+            if (vErr) throw new Error(vErr.message);
+            for (const v of vehicles ?? []) {
+              if (isSampleVehicle(v.slug)) continue;
+              entries.push(urlEntry(`/scooters/${v.slug}`, { lastmod: v.updated_at, priority: "0.8", changefreq: "weekly" }));
+            }
           }
+
+          const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join("\n")}\n</urlset>\n`;
+          return new Response(xml, {
+            headers: {
+              "Content-Type": "application/xml; charset=utf-8",
+              "Cache-Control": "public, max-age=3600",
+            },
+          });
         } catch (err) {
           console.error("sitemap generation failed", err);
           return new Response("Sitemap temporarily unavailable", { status: 503 });
         }
-
-        const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join("\n")}\n</urlset>\n`;
-        return new Response(xml, {
-          headers: {
-            "Content-Type": "application/xml; charset=utf-8",
-            "Cache-Control": "public, max-age=3600",
-          },
-        });
       },
     },
   },

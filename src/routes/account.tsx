@@ -26,7 +26,8 @@ import { bookingsByUser } from "@/lib/booking.functions";
 import { reorderItems } from "@/lib/trade.functions";
 import { BUSINESS, canonical, formatINR, paymentStatusLabel, statusLabel } from "@/lib/catalog";
 import { productsByIdsQuery } from "@/lib/queries";
-import { bookingStatusLabel } from "@/lib/vehicles";
+import { bookingStatusLabel, scootersPublic } from "@/lib/vehicles";
+import { shopSettingsQuery } from "@/lib/shop-settings";
 import { customerShoppingPath } from "@/lib/customer-shopping-access";
 import { staffSession } from "@/lib/staff.functions";
 import { downloadMyProforma, myQuoteRequests, quoteGrandTotal, respondToQuote, type CustomerQuoteRequest } from "@/lib/quote-requests.functions";
@@ -211,6 +212,8 @@ function Dashboard() {
   const isStaff = Boolean(staff?.signedIn);
   const customerAccountReady = Boolean(user) && staff !== undefined && !isStaff;
   const showOrders = customerAccountReady && !isTrade;
+  const { data: settings } = useQuery(shopSettingsQuery());
+  const showBookings = scootersPublic(settings);
 
   const { data: profile } = useQuery({
     queryKey: ["profile", user?.id],
@@ -239,7 +242,7 @@ function Dashboard() {
   const { data: bookings, isPending: bookingsPending } = useQuery({
     queryKey: ["my-bookings", user?.id],
     queryFn: () => loadBookings(),
-    enabled: Boolean(user),
+    enabled: Boolean(user) && showBookings,
   });
 
   const customerListIds = customerAccountReady ? [...lists.wishlist, ...lists.saved] : [];
@@ -428,7 +431,7 @@ function Dashboard() {
         )}
       </section>}
 
-      <section id="bookings" className="scroll-mt-52 space-y-3">
+      {showBookings && <section id="bookings" className="scroll-mt-52 space-y-3">
         <SectionHeading title="My Bookings" subtitle="Track your electric scooter bookings" />
         {bookingsPending ? (
           <div className="grid gap-2">{[0, 1].map((i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-muted" />)}</div>
@@ -460,7 +463,7 @@ function Dashboard() {
             ))}
           </div>
         )}
-      </section>
+      </section>}
 
       {!isStaff && staff !== undefined && <section id="wishlist" className="scroll-mt-52 space-y-3">
         <SectionHeading title="Your wishlist" subtitle="Parts you want to keep for later" />

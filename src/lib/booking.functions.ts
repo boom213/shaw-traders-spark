@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { SCOOTERS_UNAVAILABLE_MESSAGE } from "@/lib/vehicles";
 
 const text = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
 const phone10 = (v: unknown) => String(v ?? "").replace(/\D/g, "").slice(-10);
@@ -36,6 +37,8 @@ export const startBooking = createServerFn({ method: "POST" })
     colour: text(data?.colour, 60),
   }))
   .handler(async ({ data }): Promise<StartBookingResult> => {
+    const { scootersLiveServer } = await import("@/lib/shop-settings.server");
+    if (!(await scootersLiveServer())) return { error: SCOOTERS_UNAVAILABLE_MESSAGE };
     if (!data.name || data.phone.length !== 10) return { error: "Please give your name and a 10-digit mobile number." };
     if (data.alternatePhone && !/^[6-9]\d{9}$/.test(data.alternatePhone)) return { error: "Enter a valid 10-digit alternate mobile number." };
 

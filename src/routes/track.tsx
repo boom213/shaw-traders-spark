@@ -19,6 +19,7 @@ export const Route = createFileRoute("/track")({
       { property: "og:title", content: "Track Your Order — Shaw Traders EV" },
       { property: "og:description", content: "Check where your EV parts order has reached." },
       { property: "og:type", content: "website" },
+      { name: "robots", content: "noindex, follow" },
       { name: "twitter:card", content: "summary" },
     ],
     links: [{ rel: "canonical", href: canonical("/track") }],

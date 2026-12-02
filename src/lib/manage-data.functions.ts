@@ -490,6 +490,7 @@ export type ShopSettingsRow = {
   orderingMode: string;
   browseBanner: string;
   showShowroomSection: boolean;
+  scootersLive: boolean;
   gstEnabled: boolean;
   gstRate: number;
   pricesIncludeGst: boolean;
@@ -527,6 +528,7 @@ export const getShopSettings = createServerFn({ method: "POST" }).handler(async 
     orderingMode: String(data?.ordering_mode ?? "full"),
     browseBanner: String(data?.browse_banner ?? ""),
     showShowroomSection: data?.show_showroom_section !== false,
+    scootersLive: data?.scooters_live === true,
     gstEnabled: Boolean(data?.gst_enabled ?? true),
     gstRate: Number(data?.gst_rate ?? 18),
     pricesIncludeGst: Boolean(data?.prices_include_gst ?? true),
@@ -587,6 +589,7 @@ export const saveShopSettings = createServerFn({ method: "POST" })
       ...sensitive,
       legal_name: String(data.legalName ?? "").trim() || null,
       show_showroom_section: Boolean(data.showShowroomSection),
+      scooters_live: Boolean(data.scootersLive),
       billing_address: String(data.billingAddress ?? "").trim() || null,
       cod_enabled: Boolean(data.codEnabled),
       cod_limit: Math.max(0, Number(data.codLimit) || 0),
