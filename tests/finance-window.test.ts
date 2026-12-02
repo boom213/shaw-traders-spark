@@ -28,3 +28,18 @@ describe("finance history window", () => {
     expect(financeHistoryStart(new Date("2026-12-01T18:30:00Z"))).toBe("2026-11-03");
   });
 });
+
+import { counterSaleSearchFilters } from "../src/lib/counter-sales.functions";
+
+describe("counterSaleSearchFilters", () => {
+  const iso = "2026-11-03T18:30:00.000Z";
+  it("gives super admin plain in filters", () => {
+    expect(counterSaleSearchFilters(["o1"], ["p1", "p2"], null)).toEqual(["order_id.in.(o1)", "profile_id.in.(p1,p2)"]);
+  });
+  it("keeps invoice-number matches undated for limited roles", () => {
+    expect(counterSaleSearchFilters(["o1", "o2"], [], iso)).toEqual(["order_id.in.(o1,o2)"]);
+  });
+  it("limits customer matches to the window for limited roles", () => {
+    expect(counterSaleSearchFilters([], ["p1"], iso)).toEqual([`and(profile_id.in.(p1),created_at.gte.${iso})`]);
+  });
+});

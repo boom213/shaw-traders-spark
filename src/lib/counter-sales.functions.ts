@@ -224,11 +224,23 @@ export const searchCounterProducts = createServerFn({ method: "POST" })
     return orderCounterResults(rankedIds, products);
   });
 
+/** PostgREST .or() parts for a Counter Sales search. Invoice matches are single records (any age);
+ * customer matches stay inside the finance window when windowStartIso is set (roles below super admin). */
+export function counterSaleSearchFilters(orderIds: string[], profileIds: string[], windowStartIso: string | null): string[] {
+  const filters: string[] = [];
+  if (orderIds.length) filters.push(`order_id.in.(${orderIds.join(",")})`);
+  if (profileIds.length) {
+    const inProfiles = `profile_id.in.(${profileIds.join(",")})`;
+    filters.push(windowStartIso ? `and(${inProfiles},created_at.gte.${windowStartIso})` : inProfiles);
+  }
+  return filters;
+}
+
 export const listCounterSales = createServerFn({ method: "POST" })
   .inputValidator((data: { q?: string; page?: number } | undefined) => ({ q: String(data?.q ?? "").trim().slice(0, 120), page: Math.max(0, Math.floor(Number(data?.page ?? 0))) }))
   .handler(async ({ data }): Promise<{ items: CounterSale[]; total: number; historyLimitedFrom: string | null }> => {
     const { sb, actor } = await counterAdmin();
-    // Lists are clamped to the finance window below super admin; a search (invoice number etc.) still finds older single sales.
+    // Lists are clamped to the finance window below super admin; only an invoice-number match reaches older single sales.
     const historyLimitedFrom = clampFinanceRange(actor.role, null, null).earliest;
     let orderIdsForSearch: string[] | null = null;
     let profileIdsForSearch: string[] | null = null;
@@ -241,7 +253,7 @@ export const listCounterSales = createServerFn({ method: "POST" })
       orderIdsForSearch = (matchingOrders ?? []).map((row) => String(row.id));
       profileIdsForSearch = ((matchingProfiles ?? []) as Row[]).map((row) => String(row.id));
     }
-    const filters = [...(orderIdsForSearch?.length ? [`order_id.in.(${orderIdsForSearch.join(",")})`] : []), ...(profileIdsForSearch?.length ? [`profile_id.in.(${profileIdsForSearch.join(",")})`] : [])];
+    const filters = counterSaleSearchFilters(orderIdsForSearch ?? [], profileIdsForSearch ?? [], historyLimitedFrom ? financeHistoryStartIso() : null);
     if (data.q && filters.length === 0) return { items: [], total: 0, historyLimitedFrom };
     const { data: rows, error, count } = await withOptionalBusinessName((includeBusinessName) => {
       let query = sb.from("counter_sales").select(`order_id, profile_id, invoice_kind, price_override_reason, note, created_by_name, created_by_email, cancelled_at, cancel_reason, created_at, orders!inner(human_id), profiles!inner(${includeBusinessName ? "business_name, " : ""}full_name, phone)`, { count: "exact" }).order("created_at", { ascending: false });
