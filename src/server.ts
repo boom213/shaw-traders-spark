@@ -7,15 +7,11 @@ type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
 };
 
-let serverEntryPromise: Promise<ServerEntry> | undefined;
-
 async function getServerEntry(): Promise<ServerEntry> {
-  if (!serverEntryPromise) {
-    serverEntryPromise = import("@tanstack/react-start/server-entry").then(
-      (m) => (m.default ?? m) as ServerEntry,
-    );
-  }
-  return serverEntryPromise;
+  // The module loader caches the module; each request must own its promise.
+  // A saved import promise can become unresolvable when its request ends.
+  const m = await import("@tanstack/react-start/server-entry");
+  return (m.default ?? m) as ServerEntry;
 }
 
 // h3 swallows in-handler throws into a normal 500 Response with body

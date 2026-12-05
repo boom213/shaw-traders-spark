@@ -28,11 +28,24 @@ describe("homepage feed cache", () => {
     expect(await cache.get(async () => 7)).toBe(7);
   });
 
-  it("shares one load between simultaneous visitors", async () => {
+  it("keeps simultaneous visitors' loads independent until values settle", async () => {
     let loads = 0;
     const cache = createTtlCache<number>(30_000, () => 0);
-    const load = async () => { loads++; await new Promise((r) => setTimeout(r, 5)); return loads; };
-    await Promise.all([cache.get(load), cache.get(load), cache.get(load)]);
-    expect(loads).toBe(1);
+    const load = async () => { const data = ++loads; await new Promise((r) => setTimeout(r, 5)); return data; };
+    expect(await Promise.all([cache.get(load), cache.get(load), cache.get(load)])).toEqual([1, 2, 3]);
+    expect(loads).toBe(3);
+    expect(await cache.get(load)).toBe(3);
+    expect(loads).toBe(3);
+  });
+
+  it("a promise abandoned by an ended request cannot block the next visitor", async () => {
+    const cache = createTtlCache<number>(30_000, () => 0);
+    void cache.get(() => new Promise<number>(() => {}));
+    const result = await Promise.race([
+      cache.get(async () => 7),
+      new Promise<string>((resolve) => setTimeout(() => resolve("blocked by old request"), 50)),
+    ]);
+    expect(result).toBe(7);
+    expect(await cache.get(async () => 8)).toBe(7);
   });
 });
